@@ -1,0 +1,51 @@
+# Frontier Mode
+
+> Frontier Mode: a free, open-source plugin that puts your AI coding agent in frontier mode: plan, delegate, save and keep going. One skill and ten standard-library hooks make a single session work like a disciplined multi-agent team: self-setup on first run, saved context in .crew/, right-sized work, short task cards for subagents, call and context limits, compaction recovery and no turn that ends idle. Apache-2.0.
+
+Frontier Mode is part of Xtarvrse Skills (https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/frontier-mode. Apache-2.0. See NOTICE.
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+Licence: Apache-2.0. Version: 0.2.0. It is a Claude Code plugin: one skill plus ten hooks and two tools in plain Python.
+
+## Docs
+
+- [README](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/README.md): what it does, what the plugin changes, hooks, settings, FAQ and install
+- [SKILL.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/SKILL.md): the operating method, the source of truth
+- [AGENTS.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/AGENTS.md): the same method for agents that do not load skills, without the hooks
+- [sizing.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/sizing.md): how an ask is sized S, M, L or R
+- [task-cards.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/task-cards.md): how a helper agent is briefed
+- [limits.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/limits.md): call and context limits and checkpoints
+- [save-as-you-go.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/save-as-you-go.md): what is saved to disk and when
+- [folder-standard.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/folder-standard.md): the nine-file task folder
+- [gates.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/gates.md): what the agent decides and what waits for the user
+- [review.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/review.md): one reviewer and one fix round
+- [communication.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/communication.md): the Next block and how to report
+- [context-management.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/context-management.md): .crew/ and .crew/context: what is saved, when, size caps and crew check
+- [self-setup.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/self-setup.md): the first-run standard every crew member follows
+- [away-mode.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/away-mode.md): building while the user is away without pushing or deploying
+- [token-economy.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/token-economy.md): where tokens go: long sessions, starting load, forks and screenshots
+- [landing.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/landing.md): autonomy level, quota check, notes branch and worktrees
+- [machine-capacity.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/machine-capacity.md): the heavy-job capacity formula and scratch cleanup
+- [user-steps.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/user-steps.md): handing over commands, secrets and the again reprint
+- [tools-inventory.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/tools-inventory.md): choosing and pruning skills and tool servers
+- [publishing.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/publishing.md): originality and the pre-public gate
+- [visual-work.md](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/skills/frontier-mode/references/visual-work.md): one spec, the show gate and real options
+- [templates](https://github.com/bhaweshtibrewal/frontier-mode/tree/main/skills/frontier-mode/references/templates): task card, handoff block and the nine-file set
+
+## Hooks
+
+- [hooks.json](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/hooks/hooks.json): which hook runs on which Claude Code event
+- [hooks folder](https://github.com/bhaweshtibrewal/frontier-mode/tree/main/hooks): context guard, wrap trigger, pre and after compact, last asks, away guard, heavy job gate, skill router, no idle stop and the optional agent tag guard
+- [tests](https://github.com/bhaweshtibrewal/frontier-mode/tree/main/tests): plain Python tests for every hook and tool
+- [tools](https://github.com/bhaweshtibrewal/frontier-mode/tree/main/tools): crew_check.py (setup and crew check) and capacity.py
+
+## Install
+
+- Claude Code: `/plugin marketplace add bhaweshtibrewal/frontier-mode` then `/plugin install frontier-mode@frontier-mode`
+- Other agents: copy AGENTS.md to the root of the repo
+
+## Optional
+
+- [CHANGELOG](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/CHANGELOG.md): release notes
+- [LICENSE](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/LICENSE): Apache License 2.0
+- [CITATION.cff](https://github.com/bhaweshtibrewal/frontier-mode/blob/main/CITATION.cff): how to cite this repo

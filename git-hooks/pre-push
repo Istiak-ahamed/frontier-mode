@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Frontier Mode pre-push template (opt-in, per repo). Standard library only.
+
+Install in one repo:  cp git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+
+It refuses a push (exit 1) when:
+  1. a changed file matches a protected path pattern (money, legal, migrations) and the push was not
+     explicitly allowed with FM_PUSH_OVERRIDE=1
+         git config --add frontier.lockPaths "billing/*"
+         git config --add frontier.lockPaths "legal/*"
+  2. the quota command reports a deploy-quota alert (exit code 3). Exit code 4 means a CI-minutes
+     alert: the push goes ahead and the alert is printed. Any other result is ignored.
+         export FM_QUOTA_CMD="python3 -I tools/quota.py"
+  3. frontier.notesOnlyBlock is true, the push goes to a deploying branch (frontier.deployBranches,
+     default "main") and every changed file is a note (frontier.notesPatterns, default "*.md docs/*").
+     Notes ride along with the next code push instead of starting a deploy on their own.
+
+Set FM_PRE_PUSH=0 to skip the whole hook for one push. Fails open on any internal error.
+"""
+import fnmatch
+import os
+import shlex
+import subprocess
+import sys
+
+ZERO = "0" * 40
+
+
+def git(*args):
+    return subprocess.run(["git"] + list(args), capture_output=True, text=True).stdout
+
+
+def config_list(key):
+    return [v for v in git("config", "--get-all", key).splitlines() if v.strip()]
+
+
+def changed_files(local_sha, remote_sha):
+    if local_sha == ZERO:
+        return []
+    if remote_sha == ZERO:
+        out = git("rev-list", local_sha, "--not", "--remotes")
+        files = set()
+        for sha in out.split():
+            files.update(git("diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n"))
+        return sorted(f for f in files if f)
+    return [f for f in git("diff", "--name-only", remote_sha, local_sha).split("\n") if f]
+
+
+def matches(path, patterns):
+    return any(fnmatch.fnmatch(path, p) for p in patterns)
+
+
+def main():
+    if os.environ.get("FM_PRE_PUSH", "1") == "0":
+        return 0
+    updates = [line.split() for line in sys.stdin.read().splitlines() if len(line.split()) == 4]
+    lock = config_list("frontier.lockPaths")
+    notes_block = git("config", "--bool", "frontier.notesOnlyBlock").strip() == "true"
+    deploy = config_list("frontier.deployBranches") or ["main"]
+    notes = config_list("frontier.notesPatterns") or ["*.md", "docs/*"]
+    quota = os.environ.get("FM_QUOTA_CMD", "").strip()
+    if quota and updates:
+        code = subprocess.run(shlex.split(quota)).returncode
+        if code == 3:
+            print("pre-push: deploy quota alert from FM_QUOTA_CMD. Push held.", file=sys.stderr)
+            return 1
+        if code == 4:
+            print("pre-push: CI minutes alert from FM_QUOTA_CMD. Pushing anyway; say so to the user.", file=sys.stderr)
+    for local_ref, local_sha, remote_ref, remote_sha in updates:
+        files = changed_files(local_sha, remote_sha)
+        locked = [f for f in files if matches(f, lock)]
+        if locked and os.environ.get("FM_PUSH_OVERRIDE") != "1":
+            print("pre-push: protected paths changed (%s). Needs the user's yes; rerun with FM_PUSH_OVERRIDE=1 "
+                  "only after it." % ", ".join(locked[:5]), file=sys.stderr)
+            return 1
+        branch = remote_ref.rsplit("/", 1)[-1]
+        if notes_block and branch in deploy and files and all(matches(f, notes) for f in files):
+            print("pre-push: only notes changed on a deploying branch (%s). Land them with the next code push."
+                  % branch, file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except Exception:
+        code = 0
+    sys.exit(code)

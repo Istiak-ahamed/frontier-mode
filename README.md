@@ -1,0 +1,348 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+    <img src="assets/banner-light.png" alt="Frontier Mode: frontier mode for your AI coding agent. Plan, delegate, save and keep going. One skill and ten hooks. An open-source plugin." width="100%">
+  </picture>
+</p>
+
+# Frontier Mode: plan, delegate, save and keep going
+
+**Frontier Mode** is a free, open-source plugin that puts your AI coding agent in frontier mode: plan, delegate, save and keep going. One skill and ten small
+hooks make a single session work like a disciplined multi-agent team: right-sized work, short task cards for
+subagents, hard limits, state on disk and no turn that ends with a plan nobody started. It is for developers and
+teams who run long Claude Code sessions with helper agents.
+
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-30363d)](LICENSE)
+[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-30363d)](CHANGELOG.md)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-30363d)](.claude-plugin/plugin.json)
+[![Python 3.8 or newer](https://img.shields.io/badge/python-3.8%2B-30363d)](hooks/)
+[![Checks](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml/badge.svg)](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml)
+
+Part of [Xtarvrse Skills](https://github.com/bhaweshtibrewal/xtarvrse-skills).
+
+## Quick install
+
+```
+/plugin marketplace add bhaweshtibrewal/frontier-mode
+/plugin install frontier-mode@frontier-mode
+```
+
+The plugin adds hooks to every session, so read [What this plugin changes](#what-this-plugin-changes) first. Each
+hook has an off switch. The manual copy and the `AGENTS.md` route for other agents are under [Install](#install).
+
+## What it does
+
+| Habit | In short |
+|---|---|
+| Size every ask | S inline, M one helper, L plan then helpers, R parallel readers |
+| Short task cards | Under about 6,000 characters. Paths, not pastes. One tag per deliverable chain. |
+| Limits and checkpoints | About 40 calls then hand back. Hard stop at 75 calls or any compaction. |
+| Hand-back means done | Read the handoff. Never message a finished helper. Fresh helper for the next step. |
+| Ship fast, then test | First version fast. Touched tests only. Full suite once per branch. |
+| Lean review | Builder self-checks, then one independent reviewer given the code, never the builder's own verdict. `FILE:LINE \| severity \| problem \| fix` findings, one fix round, no audit of an audit. Ordinary work ships first. Full checks for money, legal, security and migrations. |
+| Ask only real questions | Money, legal, messages to people, pushes and deploys, real choices. One recommended option. |
+| Save as you go | Decisions and state go to disk the moment they happen. Nine-file folder standard. |
+| Wrap up and keep going | At a context threshold: save state, then continue. |
+| Survive compaction | State files come before the summary after a compaction. |
+| Never end idle | Every turn ends with `Next (me)` and `Next (you)`. Own items start now. |
+| Self-setup | On first use it detects your project, asks at most 5 questions with defaults and writes `.crew/` (never a secret, never over your edits). |
+| Context management | Saved knowledge in `.crew/context/`: state, resume point, decisions with your words, lessons, dated updates. Split at a cap, never trimmed. |
+| Crew check | Say "crew check": which crew members are set up, which files are stale, missing or over the cap. |
+| Away mode and "again" | Say "away" and it builds unblocked work but never pushes or deploys. Say "again" to reprint the last commands and questions word for word. |
+
+## First run
+
+Install it and start working. The first time it is needed in a project, Frontier Mode looks for `.crew/profile.md`
+and `.crew/frontier-mode.md`. If they are missing it detects what it can (instruction files, task folders, git
+branch, CI, machine capacity), asks at most 5 short questions with a default for each (context window, autonomy level,
+where records live, where you review, away word) and shows the files it will write before writing them. Say "skip" to
+use the defaults and get on with the task, "reconfigure" to change answers later and "crew check" to see what is set
+up. Every other crew member reads the same `.crew/profile.md`, so you answer the shared questions once.
+
+## What this plugin changes
+
+Install it only if you want these changes. Each one has an off switch.
+
+**The skill** (`skills/frontier-mode/SKILL.md`) loads when you launch or brief helper agents, plan work across
+several helpers or sessions, wrap up, recover from a compaction or ask for it by name. It is not meant for quick
+questions or small edits. While it is loaded it tells your agent to:
+
+- size each ask and use the fewest helpers, with call and context limits;
+- write state files in a task folder in your project (`README.md` and `updates.md` on the first turn, up to nine
+  files such as `Memory.md` and `handoff.md` at wrap-up);
+- decide ordinary work itself and ask you about money, legal wording, messages to people, public statements and
+  real choices between options;
+- never push, deploy, release or commit to a shared branch unless you told it to (or your project's own written
+  rules say so), and commit work in progress only on a local branch you own when your project's rules allow it;
+- keep working after a wrap-up instead of suggesting a new session, and end each turn with a `Next (me)` and
+  `Next (you)` block.
+
+To turn the skill off, disable the plugin (run `/plugin` and disable `frontier-mode`), or delete the skill folder if
+you copied it by hand.
+
+**The hooks** (in `hooks/`, Python standard library, no network calls, every one fails open):
+
+| Hook | When it runs | What it does | Off switch |
+|---|---|---|---|
+| `context_guard.py` | Every prompt and after every tool call | Starts a short Python process each time (a small, constant cost per tool call) that reads the end of the transcript. Once per climb past `FM_WRAP_AT` tokens it adds a reminder to save state and keep working. Keeps one small marker file per session in `FM_STATE_DIR`. | `FM_CONTEXT_GUARD=0` |
+| `skill_router.py` | Every prompt | Adds a line naming up to two installed skills that match the message. | `FM_SKILL_ROUTER=0` |
+| `no_idle_stop.py` | When the agent tries to end its turn | If the reply has a `Next (me):` line with unstarted work and no `BLOCKED:`, it blocks the stop once and tells the agent to start that work (or move anything that needs your yes to `Next (you)`). A reply without that label is never blocked. | `FM_NO_IDLE=0` |
+| `after_compact.py` | Right after a compaction | Adds a reminder to re-read `Memory.md`, `handoff.md` and `updates.md` before carrying on. | `FM_AFTER_COMPACT=0` |
+| `agent_tag_guard.py` | Before each helper launch | Off by default. When on, refuses a helper launch whose description does not start with `[task:<id>]`. | On only with `FM_TAG_GUARD=1` |
+| `context_guard.py` (launch check) | Before each helper launch | Refuses a fork above `FM_FORK_MAX` (a fork carries the whole history). When `FM_BLOCK_AT` is set, refuses a launch above it until a fresh resume point is written. | `FM_CONTEXT_BLOCK=0` |
+| `wrap_trigger.py` | Every prompt | Adds the wrap-up protocol only when your whole message is the wrap phrase (default "wrap up everything"). | `FM_WRAP_TRIGGER=0` |
+| `pre_compact.py` | Before a compaction | Asks the summary to keep the resume pointers, helper states and your decisions in full. | `FM_PRE_COMPACT=0` |
+| `last_asks.py` | End of turn and every prompt | Saves commands and questions handed to you in one per-session file in `FM_STATE_DIR`. When your whole message is "again", shows that file word for word without a model call. | `FM_LAST_ASKS=0` |
+| `away_guard.py` | Every prompt and before shell commands | After you say the away word, refuses push, merge, deploy, release, publish and migrate commands until your next message. | `FM_AWAY_GUARD=0` |
+| `heavy_job_gate.py` | Before heavy shell commands and helper launches | Prints how many heavy jobs the machine can take now (`tools/capacity.py`). Warns only. | `FM_HEAVY_GATE=0` |
+
+Set these variables in your shell or in the `env` block of your Claude Code `settings.json`. The plugin changes
+nothing else on your machine: no settings files, no git config and no files outside your project's task folders,
+its `.crew/` folder and the state folder. The `git-hooks/pre-push` template is opt-in: copy it into one repo's
+`.git/hooks/` yourself.
+
+## Demo: a task card and a Next block
+
+A helper agent gets a short task card, not a wall of pasted context. This is the start of the template in
+`skills/frontier-mode/references/templates/task-card.md`:
+
+```
+GOAL
+<One or two sentences on the outcome.>
+
+CONTEXT (read first)
+- <path>: <why it matters>
+- <path>, lines <a>-<b>: <why>
+
+READ ONLY
+- <paths>
+
+WRITE ONLY
+- <paths>
+- Branch or worktree: <name>
+
+DONE WHEN
+- <check 1, for example: tests in tests/test_export.py pass>
+- <check 2, for example: the page renders at the local URL with no console errors>
+```
+
+Every turn then ends with a Next block. If `Next (me)` lists work that was never started, the no-idle-stop hook
+blocks the stop once and tells the agent to start it:
+
+```
+Next (me): add the export tests
+Next (you): nothing
+```
+
+## Example prompts
+
+```text
+Use frontier-mode for this. Add CSV export to the reports page and cover it with tests.
+```
+
+```text
+Wrap up: save the state of this task so another session can pick it up.
+```
+
+```text
+The session just compacted. Re-read the task's state files and carry on from the handoff.
+```
+
+## How it works: the hooks
+
+| Hook | Claude Code event |
+|---|---|
+| `context_guard.py` | UserPromptSubmit, PostToolUse |
+| `skill_router.py` | UserPromptSubmit |
+| `no_idle_stop.py` | Stop |
+| `after_compact.py` | SessionStart (compact) |
+| `agent_tag_guard.py` | PreToolUse (Agent, Task) |
+| `wrap_trigger.py` | UserPromptSubmit |
+| `pre_compact.py` | PreCompact |
+| `last_asks.py` | Stop, UserPromptSubmit |
+| `away_guard.py` | UserPromptSubmit, PreToolUse (Bash) |
+| `heavy_job_gate.py` | PreToolUse (Bash, Agent, Task) |
+
+The context guard also runs on PreToolUse (Agent, Task) for the launch check.
+
+For each hook's job and its off switch, see "What this plugin changes" above.
+
+All hooks are plain Python (standard library only, Python 3.8 or newer). Every hook fails open:
+an error prints nothing and never blocks your session.
+
+### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FM_WRAP_AT` | `140000` | Context tokens that trigger the wrap-up reminder |
+| `FM_REARM_AT` | 60 percent of `FM_WRAP_AT` | Below this the reminder re-arms (after a compaction) |
+| `FM_STATE_DIR` | `$XDG_STATE_HOME/frontier-mode`, else `~/.local/state/frontier-mode` | Where the context guard keeps its small per-session marker (a private 0700 folder of your own; the hook refuses a symlink or a folder others can write) |
+| `FM_SELF_LABELS` | `Next (me):` | Labels the no-idle-stop hook reads as the agent's own list, separated by `\|` (for example `Next (me):\|Me:`) |
+| `FM_SKILL_DIRS` | project and user `.claude/skills` | Folders the skill router scans (OS path separator). Plugin skills are not scanned unless you add their folders. |
+| `FM_ROUTER_TOP` | `2` | Skills the router names |
+| `FM_ROUTER_MIN` | `4.0` | Minimum match score |
+| `FM_TAG_GUARD` | `0` | Set to `1` to turn on the tag guard |
+| `FM_FORK_MAX` | 70 percent of `FM_WRAP_AT` | Largest context a fork may start from |
+| `FM_BLOCK_AT` | `0` (off) | Context above which a helper launch needs a resume point written in the last `FM_MARKER_TTL_MIN` (30) minutes |
+| `FM_WRAP_PHRASE` | `wrap up everything` | Whole-message phrase for the wrap-up protocol |
+| `FM_AGAIN_WORD` | `again` | Whole-message word that reprints the last asks |
+| `FM_AWAY_WORD`, `FM_AWAY_DENY` | `away`, push, merge, deploy, release, publish and migrate commands | Away mode word and the refused command pattern |
+| `FM_HEAVY_PATTERNS` | common build, test, render and browser commands | What the heavy job gate treats as heavy |
+| `FM_MEM_RESERVE_GB`, `FM_BUILDER_GB`, `FM_DISK_FLOOR_GB`, `FM_BUILDER_DISK_GB`, `FM_CAP` | `4`, `2`, `10`, `3`, `3` | The capacity formula (`references/machine-capacity.md`) |
+| `FM_STALE_DAYS`, `FM_SPLIT_AT_CHARS` | `90`, `20000` | When crew check calls a file stale, and the size cap for context files |
+| `FM_CONTEXT_GUARD`, `FM_NO_IDLE`, `FM_AFTER_COMPACT`, `FM_SKILL_ROUTER`, `FM_WRAP_TRIGGER`, `FM_PRE_COMPACT`, `FM_LAST_ASKS`, `FM_AWAY_GUARD`, `FM_HEAVY_GATE` | `1` | Set to `0` to turn a hook off |
+
+With a 1M context window, raise `FM_WRAP_AT` (for example to `300000`). Keep the client's auto-compact window above
+`FM_WRAP_AT` (wrap at about 75 percent of it) so state is saved before any compaction.
+
+## Frontier Mode compared with an unmanaged Claude Code session
+
+Agent sessions fail in the same few ways. Frontier Mode fixes these with habits (the skill) and guard rails (the hooks).
+
+| What goes wrong | Unmanaged session | With Frontier Mode |
+|---|---|---|
+| Subagent count | A small fix gets a team of helpers. Tokens burn and nothing ships faster. | Every ask is sized first: S inline, M one helper, L plan then helpers, R parallel readers |
+| Briefing | A helper gets a wall of pasted context and a vague goal. It drifts. | A task card under about 6,000 characters. Paths, not pastes. |
+| Finished helpers | Someone messages a finished helper, which reloads its whole context to answer one line. | Hand-back means done. A fresh helper takes the next step. |
+| Context compaction | Context fills up, the session compacts and the plan in the chat is gone. | State is saved to disk as work happens and re-read right after a compaction |
+| Idle endings | The reply ends with "next I will..." and then the turn stops. Nothing happens. | The no-idle-stop hook blocks that stop once and tells the agent to start the work |
+| Permission pauses | Every small step pauses for permission that was never in doubt. | The agent asks only real questions: money, legal, messages to people, pushes and deploys, real choices |
+
+## What Frontier Mode does not do
+
+- It is not meant for quick questions or small edits. The skill loads for work that runs through helper agents.
+- The hooks make no network calls. They are plain Python on the standard library and every one fails open.
+- It does not push, deploy, release or commit to a shared branch unless the user said so or the project's own
+  written rules say so.
+- It does not touch settings files or git config. It writes only to the project's task folders and its state folder.
+- The `AGENTS.md` route for other coding agents carries the method without the hooks.
+
+## FAQ
+
+### What is Frontier Mode?
+
+Frontier Mode is a free, open-source plugin for Claude Code published as part of Xtarvrse Skills. It
+is one skill and ten hooks that give a session working habits: size every ask, brief subagents with short task
+cards, keep call and context limits, save state to disk, recover after a compaction and never end a turn idle.
+
+### How do I stop Claude Code ending a turn with a plan it never started?
+
+Install Frontier Mode and end turns with a Next block. When the `Next (me):` line lists unstarted work and there is no
+`BLOCKED:` line, the `no_idle_stop.py` hook blocks the stop once and tells the agent to start that work. A reply
+without that label is never blocked. The hook is turned off with `FM_NO_IDLE=0`.
+
+### How does Frontier Mode handle context compaction in Claude Code?
+
+Two hooks cover it. `context_guard.py` reads the end of the transcript and, once per climb past `FM_WRAP_AT`
+tokens (default 140000), adds a reminder to save state and keep working. `after_compact.py` runs right after a
+compaction and adds a reminder to re-read `Memory.md`, `handoff.md` and `updates.md` before carrying on.
+
+### How many subagents should a Claude Code task use?
+
+The fewest that fit the size of the ask. Frontier Mode sizes every ask first: S is handled inline, M gets one
+helper, L gets a plan and then helpers, R gets parallel readers. A helper checkpoints at about 40 calls and stops
+hard at 75 calls or any compaction.
+
+### What is a task card?
+
+A task card is the brief a helper agent gets: goal, context to read first, read-only paths, write-only paths, done
+checks, tests, limits and the hand-back format. It stays under about 6,000 characters and uses paths, not pastes.
+The template is in `skills/frontier-mode/references/templates/task-card.md`.
+
+### Does Frontier Mode change settings or send data anywhere?
+
+No. The hooks use only the Python standard library and make no network calls. The plugin changes no settings files
+and no git config. It writes only to the project's task folders and to one small state folder, and every hook has
+an off switch.
+
+### Does it work with Codex, Cursor or other coding agents?
+
+The repo ships `AGENTS.md`, which carries the same method without the hooks. Copy it to the root of a repo or merge
+its sections into an existing one. The hooks are for Claude Code.
+
+### Is Frontier Mode free?
+
+Yes. It is licensed under Apache-2.0, so it can be used, changed and shared, in commercial work too.
+
+## Install
+
+### Claude Code plugin marketplace
+
+```
+/plugin marketplace add bhaweshtibrewal/frontier-mode
+/plugin install frontier-mode@frontier-mode
+```
+
+From a local clone instead:
+
+```
+git clone https://github.com/bhaweshtibrewal/frontier-mode
+/plugin marketplace add ./frontier-mode
+/plugin install frontier-mode@frontier-mode
+```
+
+### Manual copy
+
+1. Copy `skills/frontier-mode/` to `~/.claude/skills/frontier-mode/` (or to `.claude/skills/` in a project).
+2. Copy the hook scripts from `hooks/` and the `tools/` folder to `~/.claude/hooks/frontier-mode/`.
+3. Add the hooks to `~/.claude/settings.json`. Use `hooks/hooks.json` as the model and replace
+   `${CLAUDE_PLUGIN_ROOT}/hooks` with `~/.claude/hooks/frontier-mode`.
+
+### Other agents (Codex, Cursor and more)
+
+Copy `AGENTS.md` to the root of your repo, or merge its sections into the one you have.
+It carries the same method without the hooks.
+
+## Use
+
+The skill loads when a task fits its description. You can also ask for it by name:
+"use frontier-mode for this". End your turns with the Next block:
+
+```
+Next (me): add the export tests
+Next (you): nothing
+```
+
+## Test
+
+```
+python3 tests/run_all.py
+```
+
+The tests run each hook as a subprocess against synthetic input in a temp folder. They never read or
+write your real Claude Code files.
+
+## Repo layout
+
+```
+.claude-plugin/       plugin.json and marketplace.json
+skills/frontier-mode/   SKILL.md, references/ and templates/
+hooks/                the ten hooks and hooks.json
+git-hooks/pre-push    opt-in per-repo push guard (quota check, protected paths, notes-only block)
+tests/                plain Python tests for every hook and tool
+tools/crew_check.py   .crew/ setup, crew check, safe merge and dated log
+tools/capacity.py     how many heavy jobs the machine can take now
+tools/check_repo.py   leak and style lint (reads banned words from CHECK_BANNED_WORDS)
+AGENTS.md             the same method for other agents
+assets/               README banners and the social preview image (SVG sources, PNG renders)
+llms.txt              a short map of this repo for coding agents
+CITATION.cff          how to cite this repo
+```
+
+## About the maker
+
+Built by **Bhawesh Tibrewal**, an AI entrepreneur helping the world adapt to AI. His ventures:
+
+- **[Xtarvrse](https://xtarvrse.com)**: starts and runs AI companies, one for each problem people face with AI.
+- **[Quayutec](https://quayutec.com)**: one room where AI agents, tools and people work together.
+- **[Xtarwall](https://xtarwall.com)**: agentic security for everything you ship.
+
+Want help getting more from this skill, or a version tuned to your team? Connect with Bhawesh on
+[LinkedIn](https://www.linkedin.com/in/bhaweshtibrewal), [GitHub](https://github.com/bhaweshtibrewal) or
+[bhaweshtibrewal.com](https://bhaweshtibrewal.com).
+
+## Licence
+
+Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
+
+Part of [Xtarvrse Skills](https://github.com/bhaweshtibrewal/xtarvrse-skills).

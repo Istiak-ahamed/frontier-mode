@@ -1,0 +1,57 @@
+"""Shared helpers for the hook tests. Plain asserts, no test framework."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOKS = os.path.join(ROOT, "hooks")
+
+
+def sandbox():
+    """A temp folder used as HOME and as the state folder, so tests never touch real user files."""
+    return tempfile.mkdtemp(prefix="fm-test-")
+
+
+def run_hook(name, payload, env=None, home=None, raw=None):
+    home = home or sandbox()
+    clean = {k: v for k, v in os.environ.items() if not k.startswith(("FM_", "CLAUDE_", "XDG_"))}
+    clean["HOME"] = home
+    clean["FM_STATE_DIR"] = os.path.join(home, "state")
+    clean["FM_SKILL_DIRS"] = os.path.join(home, "no-skills")
+    clean.update(env or {})
+    data = raw if raw is not None else json.dumps(payload)
+    proc = subprocess.run([sys.executable, "-I", os.path.join(HOOKS, name)], input=data,
+                          capture_output=True, text=True, timeout=30, env=clean, cwd=home)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def transcript(folder, tokens_list, sidechain_last=None):
+    """Write a small synthetic transcript. Each entry in tokens_list is one assistant message."""
+    path = os.path.join(folder, "transcript.jsonl")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"type": "user", "message": {"role": "user", "content": "hello"}}) + "\n")
+        for t in tokens_list:
+            usage = {"input_tokens": 10, "cache_creation_input_tokens": 0, "cache_read_input_tokens": t - 10}
+            fh.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "usage": usage,
+                                 "content": [{"type": "text", "text": "ok"}]}}) + "\n")
+        if sidechain_last is not None:
+            usage = {"input_tokens": sidechain_last}
+            fh.write(json.dumps({"type": "assistant", "isSidechain": True,
+                                 "message": {"role": "assistant", "usage": usage}}) + "\n")
+    return path
+
+
+def run_tests(module_globals):
+    tests = sorted((k, v) for k, v in module_globals.items() if k.startswith("test_") and callable(v))
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print("PASS", name)
+        except AssertionError as exc:
+            failed += 1
+            print("FAIL", name, exc)
+    print("%d passed, %d failed" % (len(tests) - failed, failed))
+    return 1 if failed else 0

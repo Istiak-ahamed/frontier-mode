@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Crew setup and context files: create, check, merge and log. Standard library only.
+
+The shared setup lives in the user's project:
+  .crew/profile.md          shared facts every crew member reads (key list at the top, then notes). The
+                            shared style keys look_off, min_text_px, long_dash and serial_comma live here too.
+                            Whoever saves sets updated: YYYY-MM-DD each time; staleness is judged from it.
+  .crew/<member-slug>.md    answers one member needs beyond the profile
+  .crew/context/            state.md, resume.md, decisions.md, lessons.md, updates.md (+ index.md)
+
+Commands:
+  check [--root .]                    "crew check": what is set up, stale, missing or over the size cap
+  init  [--root .] [--write]          create .crew/ and the context files that are missing (dry run unless --write)
+  merge FILE key=value ... [--write]  fill missing or empty keys in a file's key list; never overwrite a value
+                                      someone wrote; prints the diff; writes only with --write
+  log   TEXT [--file updates|decisions|lessons] [--root .]
+                                      append one dated line, time from the system clock
+
+Defaults you can change: FM_STALE_DAYS (90), FM_SPLIT_AT_CHARS (20000). Nothing that looks like a secret
+is ever written: store the NAME of an environment variable, never its value.
+"""
+import argparse
+import datetime as dt
+import difflib
+import os
+import re
+import sys
+
+CONTEXT_FILES = {
+    "state.md": "# Current state\n\nOne screen: what is true now, what is in flight, who owns what.\n",
+    "resume.md": "# Resume point\n\nThe exact next step, the files to open first and how to verify.\n",
+    "decisions.md": "# Decisions\n\nNewest first. Date, the decision, the user's own words, what it replaces.\n",
+    "lessons.md": "# Lessons\n\nWhat failed and why. Never retry an approach listed here.\n",
+    "updates.md": "# Updates\n\nOne dated line per event, newest first.\n",
+    "index.md": "# Context index\n\nstate.md, resume.md, decisions.md, lessons.md, updates.md. Parts split at the "
+                "size cap are listed here.\n",
+}
+PROFILE = ("# Project profile\n\nname:\nwhat_it_does:\naudience:\nstage:\nvoice:\nstack:\nmarkets:\nlimits:\n"
+           "save_work_in:\noff_limits:\nlook_off:\nmin_text_px:\nlong_dash:\nserial_comma:\nupdated:\n\nNotes:\n")
+KEY = re.compile(r"^([a-z][a-z0-9_]*):[ \t]*(.*)$")
+SECRET = re.compile(r"(?i)(sk-[a-z0-9]{12,}|gh[pousr]_[a-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN|"
+                    r"\b[a-z0-9_]*(secret|password|token|api_key)\s*=\s*\S+|"
+                    r"\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{32,}\b)")
+
+
+def stale_days():
+    raw = os.environ.get("FM_STALE_DAYS", "").strip()
+    return int(raw) if raw.isdigit() else 90
+
+
+def split_at():
+    raw = os.environ.get("FM_SPLIT_AT_CHARS", "").strip()
+    return int(raw) if raw.isdigit() else 20000
+
+
+def read_keys(text):
+    """The key list at the top of a crew file: key: value lines before the first blank line after keys."""
+    keys = {}
+    for line in text.splitlines():
+        m = KEY.match(line)
+        if m:
+            keys[m.group(1)] = m.group(2).strip()
+    return keys
+
+
+def age_days(path, today=None):
+    today = today or dt.date.today()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            updated = read_keys(fh.read()).get("updated", "")
+        return (today - dt.date.fromisoformat(updated[:10])).days
+    except (ValueError, OSError):
+        try:
+            return (today - dt.date.fromtimestamp(os.path.getmtime(path))).days
+        except OSError:
+            return None
+
+
+def check(root):
+    crew = os.path.join(root, ".crew")
+    lines, missing = [], []
+    if not os.path.isdir(crew):
+        print("crew check: no .crew/ folder yet. Run 'init --write' or let a member's self-setup create it.")
+        return 0
+    profile = os.path.join(crew, "profile.md")
+    if os.path.isfile(profile):
+        age = age_days(profile)
+        flag = " STALE (older than %d days)" % stale_days() if age is not None and age > stale_days() else ""
+        empty = [k for k, v in read_keys(open(profile, encoding="utf-8").read()).items() if not v and k != "updated"]
+        lines.append("profile.md: set%s%s" % (flag, ("; empty keys: " + ", ".join(empty)) if empty else ""))
+    else:
+        missing.append("profile.md")
+    members = sorted(f[:-3] for f in os.listdir(crew) if f.endswith(".md") and f != "profile.md")
+    for m in members:
+        age = age_days(os.path.join(crew, m + ".md"))
+        stale = age is not None and age > stale_days()
+        lines.append("member %s: set%s" % (m, " STALE" if stale else ""))
+    ctx = os.path.join(crew, "context")
+    for name in CONTEXT_FILES:
+        path = os.path.join(ctx, name)
+        if not os.path.isfile(path):
+            missing.append("context/" + name)
+        elif os.path.getsize(path) > split_at():
+            lines.append("context/%s: over the %d character cap, split it into parts and list them in index.md"
+                         % (name, split_at()))
+    print("crew check (%s)" % os.path.abspath(root))
+    for line in lines or ["no member files yet"]:
+        print("  " + line)
+    print("  missing: " + (", ".join(missing) if missing else "nothing"))
+    return 0
+
+
+def init(root, write):
+    crew = os.path.join(root, ".crew")
+    plan = []
+    if not os.path.isfile(os.path.join(crew, "profile.md")):
+        plan.append((os.path.join(crew, "profile.md"), PROFILE))
+    for name, body in CONTEXT_FILES.items():
+        path = os.path.join(crew, "context", name)
+        if not os.path.isfile(path):
+            plan.append((path, body))
+    for path, body in plan:
+        print(("create " if write else "would create ") + os.path.relpath(path, root))
+        if write:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "x", encoding="utf-8") as fh:
+                fh.write(body)
+    if not plan:
+        print("nothing to create")
+    return 0
+
+
+def merge(path, pairs, write):
+    text = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    keys = read_keys(text)
+    new_lines = text.splitlines()
+    conflicts = []
+    for pair in pairs:
+        if "=" not in pair:
+            print("merge: expected key=value, got %r" % pair, file=sys.stderr)
+            return 2
+        key, value = pair.split("=", 1)
+        key, value = key.strip().lower(), value.strip()
+        if not KEY.match(key + ":"):
+            print("merge: bad key %r" % key, file=sys.stderr)
+            return 2
+        if SECRET.search(value):
+            print("merge: refused %s, the value looks like a secret. Store the environment variable NAME only." % key,
+                  file=sys.stderr)
+            return 2
+        if keys.get(key):
+            if keys[key] != value:
+                conflicts.append("%s: kept %r (proposed %r)" % (key, keys[key], value))
+            continue
+        if key in keys:
+            new_lines = [("%s: %s" % (key, value)) if KEY.match(l) and KEY.match(l).group(1) == key else l
+                         for l in new_lines]
+        else:
+            idx = max([i for i, l in enumerate(new_lines) if KEY.match(l)] or [len(new_lines) - 1]) + 1
+            new_lines.insert(idx, "%s: %s" % (key, value))
+        keys[key] = value
+    result = "\n".join(new_lines) + "\n"
+    diff = list(difflib.unified_diff(text.splitlines(), result.splitlines(), path, path, lineterm=""))
+    print("\n".join(diff) if diff else "no change")
+    for c in conflicts:
+        print("conflict, " + c)
+    if write and diff:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(result)
+    return 0
+
+
+def log(root, text, which):
+    if SECRET.search(text):
+        print("log: refused, the text looks like it holds a secret", file=sys.stderr)
+        return 2
+    path = os.path.join(root, ".crew", "context", which + ".md")
+    if not os.path.isfile(path):
+        init(root, True)
+    stamp = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    body = open(path, encoding="utf-8").read().splitlines()
+    head = 0
+    for i, line in enumerate(body):
+        if line.startswith("- "):
+            head = i
+            break
+        head = i + 1
+    body.insert(head, "- %s %s" % (stamp, " ".join(text.split())))
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(body) + "\n")
+    print("logged to " + os.path.relpath(path, root))
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Crew setup and context files")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("check"); c.add_argument("--root", default=".")
+    i = sub.add_parser("init"); i.add_argument("--root", default="."); i.add_argument("--write", action="store_true")
+    m = sub.add_parser("merge"); m.add_argument("file"); m.add_argument("pairs", nargs="+")
+    m.add_argument("--write", action="store_true")
+    g = sub.add_parser("log"); g.add_argument("text"); g.add_argument("--root", default=".")
+    g.add_argument("--file", choices=["updates", "decisions", "lessons"], default="updates")
+    a = ap.parse_args(argv)
+    if a.cmd == "check":
+        return check(a.root)
+    if a.cmd == "init":
+        return init(a.root, a.write)
+    if a.cmd == "merge":
+        return merge(a.file, a.pairs, a.write)
+    return log(a.root, a.text, a.file)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
