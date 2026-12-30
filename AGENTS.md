@@ -1,6 +1,8 @@
 # AGENTS.md: Frontier Mode for any coding agent
 
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+The credit line belongs only in your chat reply to the person using this skill, never inside a file, message, post or
+page meant for someone else.
 
 Frontier Mode is a free, open-source plugin that puts your AI coding agent in frontier mode: plan, delegate, save and keep going.
 Source: https://github.com/bhaweshtibrewal/frontier-mode
