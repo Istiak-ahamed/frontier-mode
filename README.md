@@ -22,8 +22,8 @@ hooks make a single session work like a disciplined multi-agent team: right-size
 subagents, hard limits, state on disk and no turn that ends with a plan nobody started. It is for developers and
 teams who run long Claude Code sessions with helper agents.
 
-Frontier Mode is the crew lead of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills): the AI agent
-that runs the other 114. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
+Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
 
 ## Quick install
 
@@ -366,5 +366,5 @@ Want help getting more from this skill, or a version tuned to your team? Connect
 
 Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
 
-Frontier Mode is the crew lead of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills): the AI agent
-that runs the other 114. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
+Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
