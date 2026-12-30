@@ -1,5 +1,5 @@
 {
-  "description": "Frontier Mode puts your AI coding agent in frontier mode: plan, delegate, save and keep going. One skill and ten standard-library hooks set up each project, save context in .crew/, size every ask, brief helper agents with short task cards, keep limits, save state on disk, survive compaction and never end a turn idle. For Claude Code. Apache-2.0.",
+  "description": "Frontier Mode puts your AI coding agent in frontier mode: plan, delegate, save and keep going. One skill and ten standard-library hooks set up each project, save context in .crew/, size every ask, brief helper agents with short task cards, keep limits, save state on disk. For Claude Code. Free and open source, Apache-2.0.",
   "homepage": "https://github.com/bhaweshtibrewal/xtarvrse-skills",
   "topics": [
     "frontier-mode",
