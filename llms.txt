@@ -5,7 +5,7 @@
 Frontier Mode is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/frontier-mode. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.4.0. It is a Claude Code plugin: one skill plus ten hooks and two tools in plain Python.
+Licence: Apache-2.0. Version: 0.5.0. It is a Claude Code plugin: one skill plus ten hooks and two tools in plain Python.
 
 ## Docs
 
