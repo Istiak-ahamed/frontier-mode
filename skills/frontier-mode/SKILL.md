@@ -1,12 +1,13 @@
 ---
 name: frontier-mode
-description: Habits, limits and context management for Claude Code sessions that run work through helper agents (subagents). Use it when a project has no .crew/ setup yet, when you are about to launch or brief a subagent, when work spans several helpers or sessions, when the context guard says context is large, right after a compaction, when the user says crew check, reconfigure, away or the wrap phrase. Also when the user asks for frontier-mode by name. Not for quick answers or small edits. On first run it sets up the project (.crew/profile.md plus saved context in .crew/context for state, resume, decisions, lessons and updates). It sizes the ask, briefs helpers with short task cards and keeps call and context limits. It wraps up at a threshold and keeps going, resumes from files after compaction and ends turns with a Next block. Pushes, deploys, spending, legal wording and messages to people wait for the user.
+description: >-
+  Use when a Claude Code session runs work through helper agents (subagents) or lasts longer than one sitting: before you launch or brief a subagent, when work spans several helpers or sessions, when context is getting large, right after a compaction, when a project has no .crew/ setup yet or when the user says crew check, reconfigure, away, the wrap phrase or frontier-mode. Sizes the ask, briefs helpers with short task cards, keeps call and context limits, saves state to .crew/context and resumes from it, wraps up at a threshold and ends turns with a Next block. Pushes, deploys, spending, legal wording and messages to people wait for the user. Not for quick answers or small edits.
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/frontier-mode"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Frontier Mode
@@ -331,8 +332,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `frontier-mode` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/frontier-mode and opens a pull request that adds the
-  text to `skills/frontier-mode/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/frontier-mode.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

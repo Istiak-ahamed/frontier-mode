@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- New README: what it does is shown first, with every earlier section kept below.
+- The skill description starts with the tasks it is for, so an agent can match a request to it.
+- The crew hub is now https://github.com/bhaweshtibrewal/ai-agents. Install from it with `frontier-mode@bhaweshtibrewal`.
+
 ## 0.2.0
 
 Context management and self-setup.

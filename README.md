@@ -1,19 +1,21 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Frontier Mode: Frontier mode for your AI coding agent: plan, delegate, save and keep going. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <img src="assets/header-light.png" alt="Frontier Mode: Frontier mode for your AI coding agent: plan, delegate, save and keep going. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Frontier Mode: plan, delegate, save and keep going
 
-[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/frontier-mode/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/frontier-mode?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/frontier-mode/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/frontier-mode?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/frontier-mode/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/frontier-mode/SKILL.md)
+<h3>The working habits your coding agent is missing: plan, delegate, save and keep going.</h3>
 
-**Works with**
+One skill and ten hooks for Claude Code. Each hook has an off switch.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white)
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.3.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/frontier-mode/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-[Install](#quick-install) · [What it does](#what-it-does) · [First run](#first-run) · [Examples](#example-prompts) · [Connect with Bhawesh](#about-the-maker)
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of crew_check.py: a dry run first, then it creates the saved context files." width="100%"></picture></p>
 
 </div>
 
@@ -23,7 +25,77 @@ subagents, hard limits, state on disk and no turn that ends with a plan nobody s
 teams who run long Claude Code sessions with helper agents.
 
 Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
-part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.com/ai-agents/).
+
+## What it does
+
+<h3>Every helper carries a task tag</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Every helper carries a task tag: a captured run" width="470">
+
+With the tag guard on, a helper launch without a tag is refused with the fix in the message.
+
+<br clear="all">
+
+<h3>No turn ends on a plan nobody started</h3>
+
+<img align="right" src="assets/row-2.svg" alt="No turn ends on a plan nobody started: a captured run" width="470">
+
+If a reply promises work and shows no sign it began, the stop hook blocks the stop once and says why.
+
+<br clear="all">
+
+<h3>It survives a compaction</h3>
+
+<img align="right" src="assets/row-3.svg" alt="It survives a compaction: a captured run" width="470">
+
+Before a compaction it tells the summary what to carry over, so the next turn starts from files on disk.
+
+<br clear="all">
+
+**What it won't do:** push, deploy, release or commit to a shared branch unless you or the project's own written rules say so.
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+| Habit | In short |
+|---|---|
+| Size every ask | S inline, M one helper, L plan then helpers, R parallel readers |
+| Short task cards | Under about 6,000 characters. Paths, not pastes. One tag per deliverable chain. |
+| Limits and checkpoints | About 40 calls then hand back. Hard stop at 75 calls or any compaction. |
+| Hand-back means done | Read the handoff. Never message a finished helper. Fresh helper for the next step. |
+| Ship fast, then test | First version fast. Touched tests only. Full suite once per branch. |
+| Lean review | Builder self-checks, then one independent reviewer given the code, never the builder's own verdict. `FILE:LINE \| severity \| problem \| fix` findings, one fix round, no audit of an audit. Ordinary work ships first. Full checks for money, legal, security and migrations. |
+| Ask only real questions | Money, legal, messages to people, pushes and deploys, real choices. One recommended option. |
+| Save as you go | Decisions and state go to disk the moment they happen. Nine-file folder standard. |
+| Wrap up and keep going | At a context threshold: save state, then continue. |
+| Survive compaction | State files come before the summary after a compaction. |
+| Never end idle | Every turn ends with `Next (me)` and `Next (you)`. Own items start now. |
+| Self-setup | On first use it detects your project, asks at most 5 questions with defaults and writes `.crew/` (never a secret, never over your edits). |
+| Context management | Saved knowledge in `.crew/context/`: state, resume point, decisions with your words, lessons, dated updates. Split at a cap, never trimmed. |
+| Crew check | Say "crew check": which crew members are set up, which files are stale, missing or over the cap. |
+| Away mode and "again" | Say "away" and it builds unblocked work but never pushes or deploys. Say "again" to reprint the last commands and questions word for word. |
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/frontier-mode
+cd frontier-mode
+mkdir project
+python3 tools/crew_check.py init --root project
+python3 tools/crew_check.py init --root project --write
+echo '{"tool_name":"Agent","tool_input":{"description":"Fix the login redirect"}}' | FM_TAG_GUARD=1 python3 hooks/agent_tag_guard.py
+echo '{"last_assistant_message":"Next (me): run the test suite"}' | python3 hooks/no_idle_stop.py
+echo '{}' | python3 hooks/pre_compact.py | head -2
+```
+
+</details>
 
 ## Quick install
 
@@ -51,34 +123,8 @@ The guide comes over MCP. The ten hooks come with the plugin, so in Claude Code 
 /plugin install frontier-mode@frontier-mode
 ```
 
-## What it does
-
-| Habit | In short |
-|---|---|
-| Size every ask | S inline, M one helper, L plan then helpers, R parallel readers |
-| Short task cards | Under about 6,000 characters. Paths, not pastes. One tag per deliverable chain. |
-| Limits and checkpoints | About 40 calls then hand back. Hard stop at 75 calls or any compaction. |
-| Hand-back means done | Read the handoff. Never message a finished helper. Fresh helper for the next step. |
-| Ship fast, then test | First version fast. Touched tests only. Full suite once per branch. |
-| Lean review | Builder self-checks, then one independent reviewer given the code, never the builder's own verdict. `FILE:LINE \| severity \| problem \| fix` findings, one fix round, no audit of an audit. Ordinary work ships first. Full checks for money, legal, security and migrations. |
-| Ask only real questions | Money, legal, messages to people, pushes and deploys, real choices. One recommended option. |
-| Save as you go | Decisions and state go to disk the moment they happen. Nine-file folder standard. |
-| Wrap up and keep going | At a context threshold: save state, then continue. |
-| Survive compaction | State files come before the summary after a compaction. |
-| Never end idle | Every turn ends with `Next (me)` and `Next (you)`. Own items start now. |
-| Self-setup | On first use it detects your project, asks at most 5 questions with defaults and writes `.crew/` (never a secret, never over your edits). |
-| Context management | Saved knowledge in `.crew/context/`: state, resume point, decisions with your words, lessons, dated updates. Split at a cap, never trimmed. |
-| Crew check | Say "crew check": which crew members are set up, which files are stale, missing or over the cap. |
-| Away mode and "again" | Say "away" and it builds unblocked work but never pushes or deploys. Say "again" to reprint the last commands and questions word for word. |
-
-## First run
-
-Install it and start working. The first time it is needed in a project, Frontier Mode looks for `.crew/profile.md`
-and `.crew/frontier-mode.md`. If they are missing it detects what it can (instruction files, task folders, git
-branch, CI, machine capacity), asks at most 5 short questions with a default for each (context window, autonomy level,
-where records live, where you review, away word) and shows the files it will write before writing them. Say "skip" to
-use the defaults and get on with the task, "reconfigure" to change answers later and "crew check" to see what is set
-up. Every other crew member reads the same `.crew/profile.md`, so you answer the shared questions once.
+<details>
+<summary><b>What this plugin changes: read this before you install</b></summary>
 
 ## What this plugin changes
 
@@ -122,6 +168,20 @@ nothing else on your machine: no settings files, no git config and no files outs
 its `.crew/` folder and the state folder. The `git-hooks/pre-push` template is opt-in: copy it into one repo's
 `.git/hooks/` yourself.
 
+</details>
+
+<details>
+<summary><b>First run, a demo and how it works</b></summary>
+
+## First run
+
+Install it and start working. The first time it is needed in a project, Frontier Mode looks for `.crew/profile.md`
+and `.crew/frontier-mode.md`. If they are missing it detects what it can (instruction files, task folders, git
+branch, CI, machine capacity), asks at most 5 short questions with a default for each (context window, autonomy level,
+where records live, where you review, away word) and shows the files it will write before writing them. Say "skip" to
+use the defaults and get on with the task, "reconfigure" to change answers later and "crew check" to see what is set
+up. Every other crew member reads the same `.crew/profile.md`, so you answer the shared questions once.
+
 ## Demo: a task card and a Next block
 
 A helper agent gets a short task card, not a wall of pasted context. This is the start of the template in
@@ -153,20 +213,6 @@ blocks the stop once and tells the agent to start it:
 ```
 Next (me): add the export tests
 Next (you): nothing
-```
-
-## Example prompts
-
-```text
-Use frontier-mode for this. Add CSV export to the reports page and cover it with tests.
-```
-
-```text
-Wrap up: save the state of this task so another session can pick it up.
-```
-
-```text
-The session just compacted. Re-read the task's state files and carry on from the handoff.
 ```
 
 ## How it works: the hooks
@@ -216,6 +262,30 @@ an error prints nothing and never blocks your session.
 With a 1M context window, raise `FM_WRAP_AT` (for example to `300000`). Keep the client's auto-compact window above
 `FM_WRAP_AT` (wrap at about 75 percent of it) so state is saved before any compaction.
 
+</details>
+
+<details>
+<summary><b>Example prompts</b></summary>
+
+## Example prompts
+
+```text
+Use frontier-mode for this. Add CSV export to the reports page and cover it with tests.
+```
+
+```text
+Wrap up: save the state of this task so another session can pick it up.
+```
+
+```text
+The session just compacted. Re-read the task's state files and carry on from the handoff.
+```
+
+</details>
+
+<details>
+<summary><b>How it compares and what it does not do</b></summary>
+
 ## Frontier Mode compared with an unmanaged Claude Code session
 
 Agent sessions fail in the same few ways. Frontier Mode fixes these with habits (the skill) and guard rails (the hooks).
@@ -238,11 +308,16 @@ Agent sessions fail in the same few ways. Frontier Mode fixes these with habits 
 - It does not touch settings files or git config. It writes only to the project's task folders and its state folder.
 - The `AGENTS.md` route for other coding agents carries the method without the hooks.
 
+</details>
+
+<details>
+<summary><b>FAQ</b></summary>
+
 ## FAQ
 
 ### What is Frontier Mode?
 
-Frontier Mode is a free, open-source plugin for Claude Code published as part of Xtarvrse Skills. It
+Frontier Mode is a free, open-source plugin for Claude Code published as part of Bhawesh Tibrewal's AI Crew. It
 is one skill and ten hooks that give a session working habits: size every ask, brief subagents with short task
 cards, keep call and context limits, save state to disk, recover after a compaction and never end a turn idle.
 
@@ -284,6 +359,11 @@ its sections into an existing one. The hooks are for Claude Code.
 ### Is Frontier Mode free?
 
 Yes. It is licensed under Apache-2.0, so it can be used, changed and shared, in commercial work too.
+
+</details>
+
+<details>
+<summary><b>Every install route, use and tests</b></summary>
 
 ## Install
 
@@ -333,6 +413,11 @@ python3 tests/run_all.py
 The tests run each hook as a subprocess against synthetic input in a temp folder. They never read or
 write your real Claude Code files.
 
+</details>
+
+<details>
+<summary><b>Repo layout</b></summary>
+
 ## Repo layout
 
 ```
@@ -349,6 +434,8 @@ assets/               README banners and the social preview image (SVG sources, 
 llms.txt              a short map of this repo for coding agents
 CITATION.cff          how to cite this repo
 ```
+
+</details>
 
 ## About the maker
 
@@ -367,4 +454,4 @@ Want help getting more from this skill, or a version tuned to your team? Connect
 Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
 
 Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
-part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.com/ai-agents/).
