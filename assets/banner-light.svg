@@ -127,27 +127,27 @@
 <line x1="945.7" y1="260.9" x2="877.2" y2="248.7" stroke="#0E8273" stroke-opacity="0.4" stroke-width="1.2"/>
 <line x1="1070.8" y1="310.9" x2="945.7" y2="260.9" stroke="#0E8273" stroke-opacity="0.4" stroke-width="1.2"/>
 <line x1="1070.8" y1="310.9" x2="955.6" y2="204.4" stroke="#0E8273" stroke-opacity="0.4" stroke-width="1.2"/>
-<circle cx="971.0" cy="61.3" r="20" fill="url(#halo)"/>
+<circle cx="971.0" cy="61.3" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="971.0" cy="61.3" r="4.2" fill="#0E8273"/>
-<circle cx="971.0" cy="61.3" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="955.6" cy="204.4" r="20" fill="url(#halo)"/>
+<circle cx="971.0" cy="61.3" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="955.6" cy="204.4" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="955.6" cy="204.4" r="4.2" fill="#0E8273"/>
-<circle cx="955.6" cy="204.4" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="877.2" cy="248.7" r="20" fill="url(#halo)"/>
+<circle cx="955.6" cy="204.4" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="877.2" cy="248.7" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="877.2" cy="248.7" r="4.2" fill="#0E8273"/>
-<circle cx="877.2" cy="248.7" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="861.4" cy="119.8" r="20" fill="url(#halo)"/>
+<circle cx="877.2" cy="248.7" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="861.4" cy="119.8" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="861.4" cy="119.8" r="4.2" fill="#0E8273"/>
-<circle cx="861.4" cy="119.8" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="1068.2" cy="57.9" r="20" fill="url(#halo)"/>
+<circle cx="861.4" cy="119.8" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="1068.2" cy="57.9" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="1068.2" cy="57.9" r="4.2" fill="#0E8273"/>
-<circle cx="1068.2" cy="57.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="945.7" cy="260.9" r="20" fill="url(#halo)"/>
+<circle cx="1068.2" cy="57.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="945.7" cy="260.9" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="945.7" cy="260.9" r="4.2" fill="#0E8273"/>
-<circle cx="945.7" cy="260.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
-<circle cx="1070.8" cy="310.9" r="20" fill="url(#halo)"/>
+<circle cx="945.7" cy="260.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
+<circle cx="1070.8" cy="310.9" r="20" fill="#0E8273" fill-opacity=".14"/>
 <circle cx="1070.8" cy="310.9" r="4.2" fill="#0E8273"/>
-<circle cx="1070.8" cy="310.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".45"/>
+<circle cx="1070.8" cy="310.9" r="9" fill="none" stroke="#0E8273" stroke-opacity=".5"/>
 <circle cx="1045.5" cy="139.5" r="0.9" fill="#7A766E" fill-opacity=".5"/>
 <circle cx="487.6" cy="108.1" r="1.0" fill="#7A766E" fill-opacity=".5"/>
 <circle cx="537.0" cy="288.0" r="0.6" fill="#7A766E" fill-opacity=".5"/>
@@ -211,9 +211,9 @@
 <rect width="1280" height="400" fill="url(#fade)"/>
 </g>
 <rect x=".5" y=".5" width="1279" height="399" rx="18" fill="none" stroke="#E2DED6"/>
-<rect x="56" y="52" width="314" height="30" rx="15" fill="#F1EFEA" stroke="#E2DED6"/>
+<rect x="56" y="52" width="485" height="30" rx="15" fill="#F1EFEA" stroke="#E2DED6"/>
 <circle cx="73" cy="67" r="4.5" fill="#0E8273"/>
-<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#45433F">XTARVRSE SKILLS  ·  OPERATIONS</text>
+<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#45433F">BHAWESH TIBREWAL  ·  OPERATING MODE FOR AI AGENTS</text>
 <text x="53" y="174" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.8" fill="#0E0E11">Frontier Mode</text>
 <text x="56" y="221" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#45433F">Frontier mode for your AI coding agent: plan, delegate, save and</text>
 <text x="56" y="250" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#45433F">keep going</text>
