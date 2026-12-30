@@ -22,7 +22,8 @@ hooks make a single session work like a disciplined multi-agent team: right-size
 subagents, hard limits, state on disk and no turn that ends with a plan nobody started. It is for developers and
 teams who run long Claude Code sessions with helper agents.
 
-Part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Frontier Mode is the crew lead of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills): the AI agent
+that runs the other 114. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
 
 ## Quick install
 
@@ -33,6 +34,22 @@ Part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse
 
 The plugin adds hooks to every session, so read [What this plugin changes](#what-this-plugin-changes) first. Each
 hook has an off switch. The manual copy and the `AGENTS.md` route for other agents are under [Install](#install).
+
+## Use it over MCP
+
+Load Frontier Mode's operating guide into any MCP client (Claude Code, Claude Desktop, Cursor, Codex and more) with the
+free local server of the crew:
+
+```
+claude mcp add frontier-mode -- npx -y bhaweshtibrewal-crew --only frontier-mode
+```
+
+The guide comes over MCP. The ten hooks come with the plugin, so in Claude Code add them with:
+
+```
+/plugin marketplace add bhaweshtibrewal/frontier-mode
+/plugin install frontier-mode@frontier-mode
+```
 
 ## What it does
 
@@ -349,4 +366,5 @@ Want help getting more from this skill, or a version tuned to your team? Connect
 
 Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
 
-Part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Frontier Mode is the crew lead of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills): the AI agent
+that runs the other 114. See all 115 AI agents on [the website](https://bhaweshtibrewal.github.io/xtarvrse-skills/).
