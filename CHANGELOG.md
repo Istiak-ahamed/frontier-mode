@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- The README, `SKILL.md` and `AGENTS.md` point to the whole AI crew without a number, so they stay true when an agent joins.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## 0.3.0
 
 - New README: what it does is shown first, with every earlier section kept below.

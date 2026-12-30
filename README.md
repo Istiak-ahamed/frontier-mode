@@ -11,9 +11,9 @@
 
 One skill and ten hooks for Claude Code. Each hook has an off switch.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.3.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/frontier-mode/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.3.1" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/frontier-mode/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
 <p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of crew_check.py: a dry run first, then it creates the saved context files." width="100%"></picture></p>
 
@@ -25,7 +25,7 @@ subagents, hard limits, state on disk and no turn that ends with a plan nobody s
 teams who run long Claude Code sessions with helper agents.
 
 Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
-part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.com/ai-agents/).
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of AI agents, each one the lead for its own job. See the whole AI crew on [the website](https://bhaweshtibrewal.com/ai-agents/).
 
 ## What it does
 
@@ -454,4 +454,4 @@ Want help getting more from this skill, or a version tuned to your team? Connect
 Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
 
 Frontier Mode is the operating mode any AI agent can run in: it plans, delegates, saves context and keeps going. It is
-part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of 115 AI agents, each one the lead for its own job. See all 115 AI agents on [the website](https://bhaweshtibrewal.com/ai-agents/).
+part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/ai-agents), a crew of AI agents, each one the lead for its own job. See the whole AI crew on [the website](https://bhaweshtibrewal.com/ai-agents/).
