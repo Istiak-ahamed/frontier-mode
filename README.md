@@ -1,22 +1,28 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-    <img src="assets/banner-light.png" alt="Frontier Mode: frontier mode for your AI coding agent. Plan, delegate, save and keep going. One skill and ten hooks. An open-source plugin." width="100%">
-  </picture>
-</p>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+  <img src="assets/banner-light.png" alt="Frontier Mode: Frontier mode for your AI coding agent: plan, delegate, save and keep going. A free, open-source AI agent skill from Xtarvrse Skills." width="100%">
+</picture>
 
 # Frontier Mode: plan, delegate, save and keep going
+
+**Frontier mode for your AI coding agent: plan, delegate, save and keep going**
+
+[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.2.0](https://img.shields.io/badge/version-0.2.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/frontier-mode/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/frontier-mode?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/frontier-mode/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/frontier-mode?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/frontier-mode/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/frontier-mode/SKILL.md)
+
+**Works with**
+
+![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white)
+
+[Install](#quick-install) · [What it does](#what-it-does) · [First run](#first-run) · [Examples](#example-prompts) · [Connect with Bhawesh](#about-the-maker)
+
+</div>
 
 **Frontier Mode** is a free, open-source plugin that puts your AI coding agent in frontier mode: plan, delegate, save and keep going. One skill and ten small
 hooks make a single session work like a disciplined multi-agent team: right-sized work, short task cards for
 subagents, hard limits, state on disk and no turn that ends with a plan nobody started. It is for developers and
 teams who run long Claude Code sessions with helper agents.
-
-[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-30363d)](LICENSE)
-[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-30363d)](CHANGELOG.md)
-[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-30363d)](.claude-plugin/plugin.json)
-[![Python 3.8 or newer](https://img.shields.io/badge/python-3.8%2B-30363d)](hooks/)
-[![Checks](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml/badge.svg)](https://github.com/bhaweshtibrewal/frontier-mode/actions/workflows/check.yml)
 
 Part of [Xtarvrse Skills](https://github.com/bhaweshtibrewal/xtarvrse-skills).
 
