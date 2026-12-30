@@ -22,7 +22,7 @@ hooks make a single session work like a disciplined multi-agent team: right-size
 subagents, hard limits, state on disk and no turn that ends with a plan nobody started. It is for developers and
 teams who run long Claude Code sessions with helper agents.
 
-Part of [Xtarvrse Skills](https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills).
 
 ## Quick install
 
@@ -349,4 +349,4 @@ Want help getting more from this skill, or a version tuned to your team? Connect
 
 Apache-2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION.cff`.
 
-Part of [Xtarvrse Skills](https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Part of [Bhawesh Tibrewal's AI Crew](https://github.com/bhaweshtibrewal/xtarvrse-skills).
