@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Frontier Mode: Frontier mode for your AI coding agent: plan, delegate, save and keep going. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Frontier Mode: The working habits your coding agent is missing: plan, delegate, save and keep going. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Frontier Mode: plan, delegate, save and keep going
