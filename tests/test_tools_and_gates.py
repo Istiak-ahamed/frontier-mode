@@ -171,6 +171,18 @@ def test_pre_push_notes_only_and_quota():
     assert rc == 0 and "CI minutes" in err, err
 
 
+def test_pre_push_quota_command_that_cannot_start_does_not_open_the_protected_paths():
+    repo = new_repo()
+    git(repo, "config", "--add", "frontier.lockPaths", "billing/*")
+    os.makedirs(os.path.join(repo, "billing"))
+    for n, quota in enumerate(("nosuchcmd x", "python3 'no end")):
+        open(os.path.join(repo, "billing", "plans.py"), "w").write("PRICE = %d\n" % n)
+        rc, err = pre_push(repo, None, env={"FM_QUOTA_CMD": quota})
+        assert rc == 1 and "protected paths" in err and "quota was not checked" in err, err
+    open(os.path.join(repo, "app.py"), "w").write("x = 9\n")
+    assert pre_push(repo, None, env={"FM_QUOTA_CMD": "nosuchcmd x"})[0] == 0
+
+
 def test_crew_merge_reads_keys_only_above_the_notes():
     home = sandbox()
     path = os.path.join(home, "profile.md")

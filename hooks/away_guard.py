@@ -49,7 +49,12 @@ TAKES_VALUE = {"git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
                "kubectl": {"-n", "--namespace", "--context", "--kubeconfig", "--cluster", "--user", "-s", "--server"},
                "helm": {"-n", "--namespace", "--kube-context", "--kubeconfig"},
                "docker": {"-H", "--host", "-c", "--context", "-l", "--log-level", "--config"}, "gh": {"-R", "--repo"},
-               "make": {"-C", "-f", "--directory", "--file", "--makefile"}}
+               "make": {"-C", "-f", "--directory", "--file", "--makefile"},
+               "alembic": {"-c", "--config", "-n", "--name", "-x"}, "wrangler": {"-c", "--config", "-e", "--env", "--cwd"},
+               "supabase": {"--workdir", "--profile"}, "vercel": {"-S", "--scope", "-t", "--token", "--cwd"}}
+# Tools of the list above that publish or migrate under a word of their own. It has to be the first word behind the tool.
+OWN_WORDS = {"twine": r"upload", "alembic": r"upgrade|downgrade", "wrangler": r"(?:d1 )?migrations? apply|rollback",
+             "supabase": r"migrations? (?:up|down)", "eas": r"submit|update", "vercel": r"promote|rollback"}
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
 RUNNERS = SHELLS | {"source", ".", "python", "python3", "node", "ruby", "perl", "php", "deno", "tsx", "ts-node"}
 WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "time", "nice", "timeout", "gtimeout", "xargs", "caffeinate", "doas",
@@ -123,6 +128,11 @@ def verb(tool, args):
     return args[i:]
 
 
+def own_word(tool, args):
+    said = " ".join(w for w in verb(tool, args) if not w.startswith("-"))
+    return tool in OWN_WORDS and "--local" not in args and re.match(r"(?:%s)\b" % OWN_WORDS[tool], said, re.I) is not None
+
+
 # English words too, so inside a sentence they say nothing. At the start of a part they still count.
 COMMON_WORDS = {"make", "just", "gem", "bun", "fly", "sam", "rails", "source", ".", "command", "exec", "time", "nice", "then", "do",
                 "else", "if", "elif", "while", "until", "!", "{", "eval", "env"}
@@ -151,7 +161,7 @@ def mentioned(command):
             elif tool in COMMON_WORDS or tool not in known:
                 continue
             elif tool in TOOLS and tool not in VERBS and tool != "gh":
-                if WORDS.search(" ".join(verb(tool, words[i + 1:])[:2])):
+                if WORDS.search(" ".join(verb(tool, words[i + 1:])[:2])) or own_word(tool, words[i + 1:]):
                     return True
             elif tool in VERBS or tool == "gh":
                 if _refused_part(words[i:], 0):
@@ -175,8 +185,12 @@ def _refused_part(words, depth):
         return False
     tool, args = os.path.basename(words[0]).lower(), words[1:]
     tail = " ".join(args)
-    if tool in TOOLS and WORDS.search(tail):
+    if tool in TOOLS and (WORDS.search(tail) or own_word(tool, args)):
         return True
+    if re.match(r"python[\d.]*$", tool):  # python3 -I -m twine upload is twine upload
+        lead = next((i for i, w in enumerate(args) if w == "-m" or not w.startswith("-")), len(args))
+        if args[lead:lead + 1] == ["-m"]:
+            return _refused_part(args[lead + 1:], depth)
     if tool in WRAPPERS:
         known = TOOLS | set(VERBS) | RUNNERS | WRAPPERS | {"eval", "ssh"}
         for i, w in enumerate(args):
@@ -191,6 +205,8 @@ def _refused_part(words, depth):
     first = rest[0].lower() if rest else ""
     if first in VERBS.get(tool, ()):
         return True
+    if tool in ("uv", "poetry") and first == "run":
+        return _refused_part(verb(tool, rest[1:]), depth)
     if tool == "git" and first in ("subtree", "lfs") and rest[1:2] == ["push"]:
         return True
     if tool == "docker" and first == "compose" and "push" in rest:

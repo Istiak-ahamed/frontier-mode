@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Fixed: while you were away, the away guard let through `twine upload`, `alembic upgrade` and `downgrade`, `wrangler d1 migrations apply`, `wrangler rollback`, `supabase migration up`, `eas submit`, `eas update`, `vercel promote` and `vercel rollback`. They are refused now. With `--local` a migration still runs. It also looks behind `python -m`, `uv run` and `poetry run`.
+- Fixed: a quota command in `FM_QUOTA_CMD` that was missing or mistyped ended the pre-push hook before it looked at the protected paths, and the push went through. The hook names the command now and goes on with the other checks. The hook is a copy in your repo: copy `git-hooks/pre-push` again to get this.
+
 ## 0.5.1
 
 - Fixed: while you were away, the away guard let through `git -C folder push`, `git --no-pager push`, `FOO=1 git push`, a push on the second line of a command and a push inside `bash -c`, `$(...)`, `if` or `sudo -u`. It reads every part of the command now.

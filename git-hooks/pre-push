@@ -9,7 +9,8 @@ It refuses a push (exit 1) when:
          git config --add frontier.lockPaths "billing/*"
          git config --add frontier.lockPaths "legal/*"
   2. the quota command reports a deploy-quota alert (exit code 3). Exit code 4 means a CI-minutes
-     alert: the push goes ahead and the alert is printed. Any other result is ignored.
+     alert: the push goes ahead and the alert is printed. Any other result is ignored. A command that cannot be
+     started is named, and the other checks go on.
          export FM_QUOTA_CMD="python3 -I tools/quota.py"
   3. frontier.notesOnlyBlock is true, the push goes to a deploying branch (frontier.deployBranches,
      default "main") and every changed file is a note (frontier.notesPatterns, default "*.md docs/*").
@@ -77,7 +78,12 @@ def main():
     notes = config_list("frontier.notesPatterns") or ["*.md", "docs/*"]
     quota = os.environ.get("FM_QUOTA_CMD", "").strip()
     if quota and updates:
-        code = subprocess.run(shlex.split(quota)).returncode
+        try:
+            code = subprocess.run(shlex.split(quota)).returncode
+        except (OSError, ValueError) as exc:
+            code = 0
+            print("pre-push: FM_QUOTA_CMD could not be started (%s), so the quota was not checked. The other checks go on."
+                  % type(exc).__name__, file=sys.stderr)
         if code == 3:
             print("pre-push: deploy quota alert from FM_QUOTA_CMD. Push held.", file=sys.stderr)
             return 1

@@ -147,6 +147,24 @@ echo "$(make -j deploy)"
 echo "$(make -j 4 deploy)"
 make -j deploy
 make -j 4 deploy
+twine upload dist/*
+python3 -m twine upload dist/*
+python3.12 -I -m twine upload dist/*
+alembic upgrade head
+alembic -c db/alembic.ini downgrade -1
+python -m alembic upgrade head
+uv run alembic upgrade head
+poetry run twine upload dist/*
+wrangler d1 migrations apply DB --remote
+npx wrangler d1 migrations apply DB
+wrangler rollback
+supabase migration up
+supabase --workdir app migration up --linked
+eas submit -p ios
+eas update --branch production
+vercel promote https://x.example
+vercel --scope team rollback
+echo "$(alembic upgrade head)"
 cat > notes.md <<'EOF'<NL>git push<NL>EOF""".split("\n")
 
 ALLOWED = """git log --grep push
@@ -166,6 +184,17 @@ gh pr view 5
 gh pr create --title x
 vercel --version
 vercel logs
+twine check dist/*
+python3 -m pytest tests
+python3 -m http.server
+alembic current
+alembic revision -m "upgrade the users table"
+uv run pytest
+wrangler d1 migrations list DB
+wrangler d1 migrations apply DB --local
+supabase migration new add_users
+supabase migration up --local
+eas build --message "update the app"
 npm test
 npm run build # then git push
 bash run_tests.sh
