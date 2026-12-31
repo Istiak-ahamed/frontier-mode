@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/frontier-mode"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Frontier Mode
@@ -346,7 +346,7 @@ paths or secrets.
 | `wrap_trigger.py` | UserPromptSubmit | Wrap-up protocol when the whole message is `FM_WRAP_PHRASE` | `FM_WRAP_TRIGGER=0` |
 | `pre_compact.py` | PreCompact | Keeps the resume pointers in the compaction summary | `FM_PRE_COMPACT=0` |
 | `last_asks.py` | Stop, UserPromptSubmit | Saves commands and questions handed over; `FM_AGAIN_WORD` reprints them | `FM_LAST_ASKS=0` |
-| `away_guard.py` | UserPromptSubmit, PreToolUse (Bash) | After `FM_AWAY_WORD`, refuses push, merge, deploy and migrate commands until the user is back | `FM_AWAY_GUARD=0` |
+| `away_guard.py` | UserPromptSubmit, PreToolUse (Bash) | After `FM_AWAY_WORD`, refuses common push, merge, publish, deploy, apply and migrate commands until the user is back. It does not see aliases, web requests or scripts with other names | `FM_AWAY_GUARD=0` |
 | `heavy_job_gate.py` | PreToolUse (Bash, Agent, Task) | Prints the capacity line before heavy jobs; warns only | `FM_HEAVY_GATE=0` |
 | `no_idle_stop.py` | Stop | Blocks an idle stop once | `FM_NO_IDLE=0` |
 | `after_compact.py` | SessionStart (compact) | Re-read state files | `FM_AFTER_COMPACT=0` |

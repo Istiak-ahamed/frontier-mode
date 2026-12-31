@@ -65,6 +65,12 @@ def test_reads_transcript_when_no_message_field():
     assert blocked(out), out
 
 
+def test_not_started_is_not_running():
+    for words in ("fix the menu (not started yet)", "fix the menu, it has not yet started"):
+        rc, out, _ = run_hook("no_idle_stop.py", {"hook_event_name": "Stop", "last_assistant_message": "Next (me): " + words})
+        assert "block" in out, words
+
+
 def test_custom_label_and_off_switch():
     rc, out, _ = run_hook("no_idle_stop.py", {"last_assistant_message": "Todo for me: ship it"},
                           {"FM_SELF_LABELS": "Todo for me:"})

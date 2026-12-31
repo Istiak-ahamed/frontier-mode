@@ -86,5 +86,111 @@ def test_away_guard_custom_word_pattern_and_off():
     assert rc == 0
 
 
+REFUSED = """git -C /x push origin main
+git --no-pager push
+FOO=1 git push
+A=1 B='two words' git -c user.name=x push
+npm test<NL>git push
+npm test && \\<NL>  git push
+sudo -u bob git push
+env A=1 git push
+time git push
+timeout 60 git push
+if true; then git push; fi
+(cd app && git push)
+echo $(git push)
+echo "`git push`"
+bash -c "npm test && git push"
+bash -lc 'git push'
+eval "git push"
+ssh host "cd app && git merge main"
+/usr/bin/git push
+GIT PUSH
+git subtree push --prefix x origin main
+gh pr merge 5 --squash
+gh -R a/b pr merge 5
+terraform apply
+terraform -chdir=infra apply -auto-approve
+kubectl -n shop apply -f x.yml
+helm upgrade app ./chart
+pulumi up
+docker push a/b
+bash deploy.sh
+./scripts/deploy.sh staging
+sh ./bin/release-all.sh
+python3 tools/publish_all.py
+vercel --prod
+vercel
+npx vercel --prod
+npx -y wrangler deploy
+pnpm dlx wrangler deploy
+npm run deploy:prod
+python manage.py migrate
+python3 app/manage.py migrate
+npx drizzle-kit push
+make deploy
+xargs -n1 git push < list
+bash <<EOF<NL>git push<NL>EOF""".split("\n")
+
+ALLOWED = """git log --grep push
+git merge-base main HEAD
+git -C /x status
+git commit -m "ready; git push comes later"
+git stash push
+grep -rn "git push" .
+echo "terraform apply"
+cat deploy.sh
+python3 tests/test_deploy.py
+node scripts/release-check.js
+terraform plan
+kubectl get pods
+docker build .
+gh pr view 5
+gh pr create --title x
+vercel --version
+vercel logs
+npm test
+npm run build # then git push
+bash run_tests.sh
+cat > notes.md <<'EOF'<NL>git push<NL>EOF""".split("\n")
+
+
+def test_away_guard_reads_every_part_of_the_command():
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "away_guard.py")
+    spec = importlib.util.spec_from_file_location("away_guard_under_test", path)
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    decide = getattr(guard, "refused", None) or (lambda c: __import__("re").search(guard.DEFAULT_DENY, c, 2))
+    wrong = [c for c in REFUSED if not decide(c.replace("<NL>", "\n"))]
+    assert not wrong, "allowed: %r" % wrong
+    wrong = [c for c in ALLOWED if decide(c.replace("<NL>", "\n"))]
+    assert not wrong, "refused: %r" % wrong
+
+
+def test_away_guard_end_to_end_on_two_lines():
+    home = sandbox()
+    run_hook("away_guard.py", prompt("away"), home=home)
+    for cmd in ("npm test\ngit push", "git -C /x push origin main", "gh pr merge 5"):
+        assert run_hook("away_guard.py", bash(cmd), home=home)[0] == 2, cmd
+    assert run_hook("away_guard.py", bash("git push"), {"FM_AWAY_DENY": "("}, home)[0] == 2, "a bad pattern keeps the list"
+    run_hook("away_guard.py", prompt("<task-notification>\n<status>completed</status>"), home=home)
+    assert run_hook("away_guard.py", bash("git push"), home=home)[0] == 2, "a finished job is not the user"
+
+
+def test_away_guard_says_when_it_cannot_be_switched_on():
+    home = sandbox()
+    os.mkdir(os.path.join(home, "state"))
+    os.chmod(os.path.join(home, "state"), 0o777)
+    rc, out, _ = run_hook("away_guard.py", prompt("away"), home=home)
+    assert rc == 0 and "could NOT be switched on" in out
+
+
+def test_again_says_when_the_saved_text_was_cut():
+    home = sandbox()
+    run_hook("last_asks.py", stop("Run this:\n```bash\n" + "echo long line\n" * 900 + "```"), home=home)
+    assert "cut here" in json.loads(run_hook("last_asks.py", prompt("again"), home=home)[1])["reason"]
+
+
 if __name__ == "__main__":
     sys.exit(run_tests(globals()))

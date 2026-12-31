@@ -171,5 +171,62 @@ def test_pre_push_notes_only_and_quota():
     assert rc == 0 and "CI minutes" in err, err
 
 
+def test_crew_merge_reads_keys_only_above_the_notes():
+    home = sandbox()
+    path = os.path.join(home, "profile.md")
+    for mark in ("## Notes", "Notes:"):
+        with open(path, "w") as fh:
+            fh.write("# P\n\nlong_dash: flag\nstage:\n\n%s\n\nlong_dash: keep\nstage: a note\n" % mark)
+        rc, out, _ = tool("crew_check.py", "merge", path, "long_dash=allow", "stage=seed", "voice=plain", "--write")
+        text = open(path).read()
+        assert "kept 'flag'" in out and "stage: seed\n" in text.split(mark)[0] and "stage: a note" in text, (out, text)
+        assert "voice: plain" in text.split(mark)[0], text
+
+
+def test_crew_merge_sees_a_bulleted_key_and_keeps_windows_line_ends():
+    path = os.path.join(sandbox(), "profile.md")
+    with open(path, "wb") as fh:
+        fh.write(b"\xef\xbb\xbf- Voice: warm\r\n- stage:\r\n")
+    rc, out, _ = tool("crew_check.py", "merge", path, "voice=cold", "stage=seed", "--write")
+    raw = open(path, "rb").read()
+    assert "kept 'warm'" in out and b"- stage: seed\r\n" in raw and b"cold" not in raw and raw.count(b"\n") == raw.count(b"\r\n"), raw
+
+
+def test_crew_check_missing_folder_is_exit_2():
+    assert tool("crew_check.py", "check", "--root", "/no/such/folder")[0] == 2
+
+
+def push_line(repo, base, ref="refs/heads/main", env=None):
+    sha = git(repo, "rev-parse", "HEAD").stdout.strip()
+    clean = {k: v for k, v in os.environ.items() if not k.startswith("FM_")}
+    clean.update(env or {}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    proc = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "git-hooks", "pre-push"), "origin", "x"],
+                          input="refs/heads/main %s %s %s\n" % (sha, ref, base), cwd=repo, capture_output=True, text=True, env=clean)
+    return proc.returncode, proc.stderr
+
+
+def test_pre_push_sees_first_push_moved_accented_and_unfetched_files():
+    repo = sandbox()
+    git(repo, "init", "-q")
+    git(repo, "config", "--add", "frontier.lockPaths", "billing/*")
+    os.makedirs(os.path.join(repo, "billing"))
+    open(os.path.join(repo, "billing", "caf\u00e9.py"), "w").write("PRICE = 1\n" * 9)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "first")
+    assert push_line(repo, "0" * 40)[0] == 1, "the first commit of a new repo"
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "mv", "billing/caf\u00e9.py", "elsewhere.py")
+    git(repo, "commit", "-q", "-m", "move")
+    assert push_line(repo, base)[0] == 1, "a file moved out of a protected folder"
+    assert push_line(repo, "1" * 40)[0] == 1, "a remote commit that is not here"
+    assert push_line(repo, base, env={"FM_PUSH_OVERRIDE": "1"})[0] == 0
+
+
+def test_heavy_gate_bad_pattern_keeps_the_built_in_list():
+    payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "npm run build"}, "cwd": "."}
+    rc, out, _ = run_hook("heavy_job_gate.py", payload, {"FM_HEAVY_PATTERNS": "("})
+    assert rc == 0 and "capacity" in out
+
+
 if __name__ == "__main__":
     sys.exit(run_tests(globals()))

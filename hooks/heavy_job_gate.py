@@ -50,7 +50,7 @@ def main():
         try:
             heavy = re.compile(os.environ.get("FM_HEAVY_PATTERNS", "") or DEFAULT_HEAVY, re.I)
         except re.error:
-            return 0
+            heavy = re.compile(DEFAULT_HEAVY, re.I)  # a pattern that is not valid never turns the gate off
         if not (isinstance(command, str) and heavy.search(command)):
             return 0
         result = capacity(cwd)

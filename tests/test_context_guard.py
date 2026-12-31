@@ -130,6 +130,15 @@ def launch(path, subagent_type="general-purpose", cwd=None):
             "tool_input": {"description": "[task:x] job", "prompt": "p", "subagent_type": subagent_type}}
 
 
+def test_limits_are_read_with_separators_and_k():
+    for limit in ("60k", "60,000", "60_000", "60000"):
+        home = sandbox()
+        path = transcript(home, [70000])
+        rc, out, _ = run_hook("context_guard.py", {"hook_event_name": "UserPromptSubmit", "session_id": "k",
+                                                   "transcript_path": path}, {"FM_WRAP_AT": limit}, home)
+        assert "60k" in out, limit
+
+
 def test_refuses_fork_above_fork_max():
     home = sandbox()
     env = dict(ENV, FM_FORK_MAX="700")

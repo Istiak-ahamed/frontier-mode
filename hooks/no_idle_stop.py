@@ -32,7 +32,7 @@ import sys
 TAIL_BYTES = 2 * 1024 * 1024  # read only the end of a long transcript
 
 EMPTY = re.compile(r"^\W*(nothing|none|n/?a|done|no further work|-)?\W*$", re.I)
-RUNNING = re.compile(r"\b(running|in the background|started|launched|in progress|kicked off|underway)\b", re.I)
+RUNNING = re.compile(r"(?<!\bnot )(?<!\bnot yet )(?<!\bnever )(?<!n't )\b(running|in the background|started|launched|in progress|kicked off|underway)\b", re.I)
 
 
 def last_text(data):

@@ -11,7 +11,9 @@ work an away run unless the user used the word. The away guard hook sets a marke
 - Fill helpers up to the capacity limit (`references/machine-capacity.md`), not one at a time.
 - Each lane works on its own branch or worktree.
 - Never push, merge into a shared branch, apply a live migration, change a live setting, take an open decision or
-  mark anything verified live. The away guard refuses the common commands; the rule covers the rest.
+  mark anything verified live. The away guard refuses the common commands; the rule covers the rest. It does not see an
+  alias, a script whose name does not say deploy, release, publish or migrate, a web request (`curl`, `gh api`) or a tool
+  it does not know.
 - A refused action becomes a written command in the one waiting list, with one line on what it does.
 
 ## The one waiting list

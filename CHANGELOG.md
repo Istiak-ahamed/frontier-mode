@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1
+
+- Fixed: while you were away, the away guard let through `git -C folder push`, `git --no-pager push`, `FOO=1 git push`, a push on the second line of a command and a push inside `bash -c`, `$(...)`, `if` or `sudo -u`. It reads every part of the command now.
+- Fixed: the away guard did not know `gh pr merge`, `terraform apply`, `kubectl apply`, `helm upgrade`, `docker push`, `vercel --prod` or a script named deploy, release, publish or migrate. The text now says what it still does not see: aliases, web requests and scripts with other names.
+- Fixed: an `FM_AWAY_DENY` or `FM_HEAVY_PATTERNS` that is no valid pattern turned the hook off without a word. The built-in list stays on now. When the away guard cannot be switched on, it says so.
+- Fixed: the away guard refused `git merge-base`, which changes nothing.
+- Fixed: the pre-push hook did not see protected files in the first commit of a repo, files moved out of a protected folder, names with an accent or changes on top of a remote commit that was never fetched.
+- Fixed: `crew_check.py merge` read a note further down the file as the setting. It reads keys only above the notes. A key with a bullet or a capital counts. Windows line ends stay.
+- Fixed: "not started" in the Next (me) line counted as started for the no idle stop.
+- Fixed: a limit written as `300k` or `300,000` was ignored and the default was used.
+- `again` says when the saved text was cut. `crew_check.py check` on a folder that does not exist ends with exit code 2.
+
 ## 0.5.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

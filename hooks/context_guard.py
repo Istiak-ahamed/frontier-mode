@@ -33,6 +33,7 @@ Standard library only. Fails open: any error prints nothing and exits 0.
 """
 import json
 import os
+import re
 import stat
 import sys
 
@@ -40,8 +41,10 @@ TAIL_BYTES = 2 * 1024 * 1024
 
 
 def _int_env(name, default):
-    raw = os.environ.get(name, "").strip()
-    return int(raw) if raw.isdigit() else default
+    """A whole number. 300000, 300,000, 300_000 and 300k are the same. Anything else: the default."""
+    raw = re.sub(r"(?<=\d)[,_ ](?=\d{3})", "", os.environ.get(name, "").strip().lower())
+    m = re.fullmatch(r"(\d+)(k?)", raw)
+    return int(m.group(1)) * (1000 if m.group(2) else 1) if m else default
 
 
 WRAP_AT = _int_env("FM_WRAP_AT", 140000)

@@ -118,7 +118,9 @@ def extract(text):
     if questions:
         out.append("Open questions:")
         out.extend(questions)
-    return "\n".join(out)[:MAX_SAVED]
+    text = "\n".join(out)
+    return text if len(text) <= MAX_SAVED else text[:MAX_SAVED] + "\n[cut here: %d more characters are in the reply above]" % (
+        len(text) - MAX_SAVED)
 
 
 def on_stop(data):

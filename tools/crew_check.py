@@ -37,7 +37,8 @@ CONTEXT_FILES = {
 }
 PROFILE = ("# Project profile\n\nname:\nwhat_it_does:\naudience:\nstage:\nvoice:\nstack:\nmarkets:\nlimits:\n"
            "save_work_in:\noff_limits:\nlook_off:\nmin_text_px:\nlong_dash:\nserial_comma:\nupdated:\n\nNotes:\n")
-KEY = re.compile(r"^([a-z][a-z0-9_]*):[ \t]*(.*)$")
+KEY = re.compile(r"^\s*(?:[-*]\s+)?([A-Za-z][A-Za-z0-9_]*):[ \t]*(.*)$")  # the crew's scripts read the keys the same way
+NOTES = re.compile(r"^(?:## |Notes:\s*$)")
 SECRET = re.compile(r"(?i)(sk-[a-z0-9]{12,}|gh[pousr]_[a-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN|"
                     r"\b[a-z0-9_]*(secret|password|token|api_key)\s*=\s*\S+|"
                     r"\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{32,}\b)")
@@ -54,20 +55,29 @@ def split_at():
 
 
 def read_keys(text):
-    """The key list at the top of a crew file: key: value lines before the first blank line after keys."""
+    """The key list at the top of a crew file: key: value lines above the first ## heading or the line "Notes:"."""
     keys = {}
-    for line in text.splitlines():
+    for line in text.splitlines()[:top_end(text.splitlines())]:
         m = KEY.match(line)
         if m:
-            keys[m.group(1)] = m.group(2).strip()
+            keys[m.group(1).lower()] = m.group(2).strip()
     return keys
+
+
+def top_end(lines):
+    """Where the key list ends. A note further down that looks like a key is a note."""
+    return next((i for i, line in enumerate(lines) if NOTES.match(line)), len(lines))
+
+
+def read(path):
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        return fh.read()
 
 
 def age_days(path, today=None):
     today = today or dt.date.today()
     try:
-        with open(path, encoding="utf-8") as fh:
-            updated = read_keys(fh.read()).get("updated", "")
+        updated = read_keys(read(path)).get("updated", "")
         return (today - dt.date.fromisoformat(updated[:10])).days
     except (ValueError, OSError):
         try:
@@ -79,6 +89,9 @@ def age_days(path, today=None):
 def check(root):
     crew = os.path.join(root, ".crew")
     lines, missing = [], []
+    if not os.path.isdir(root):
+        print("crew check: no such folder: %s" % root, file=sys.stderr)
+        return 2
     if not os.path.isdir(crew):
         print("crew check: no .crew/ folder yet. Run 'init --write' or let a member's self-setup create it.")
         return 0
@@ -86,7 +99,7 @@ def check(root):
     if os.path.isfile(profile):
         age = age_days(profile)
         flag = " STALE (older than %d days)" % stale_days() if age is not None and age > stale_days() else ""
-        empty = [k for k, v in read_keys(open(profile, encoding="utf-8").read()).items() if not v and k != "updated"]
+        empty = [k for k, v in read_keys(read(profile)).items() if not v and k != "updated"]
         lines.append("profile.md: set%s%s" % (flag, ("; empty keys: " + ", ".join(empty)) if empty else ""))
     else:
         missing.append("profile.md")
@@ -131,7 +144,8 @@ def init(root, write):
 
 
 def merge(path, pairs, write):
-    text = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    text = read(path) if os.path.isfile(path) else ""
+    end = "\r\n" if "\r\n" in text else "\n"
     keys = read_keys(text)
     new_lines = text.splitlines()
     conflicts = []
@@ -153,20 +167,23 @@ def merge(path, pairs, write):
                 conflicts.append("%s: kept %r (proposed %r)" % (key, keys[key], value))
             continue
         if key in keys:
-            new_lines = [("%s: %s" % (key, value)) if KEY.match(l) and KEY.match(l).group(1) == key else l
-                         for l in new_lines]
+            top = top_end(new_lines)
+            new_lines = [(l[:KEY.match(l).start(2)].rstrip() + " " + value)
+                         if i < top and KEY.match(l) and KEY.match(l).group(1).lower() == key else l
+                         for i, l in enumerate(new_lines)]
         else:
-            idx = max([i for i, l in enumerate(new_lines) if KEY.match(l)] or [len(new_lines) - 1]) + 1
+            top = top_end(new_lines)
+            idx = max([i for i, l in enumerate(new_lines[:top]) if KEY.match(l)] or [top - 1]) + 1
             new_lines.insert(idx, "%s: %s" % (key, value))
         keys[key] = value
-    result = "\n".join(new_lines) + "\n"
+    result = end.join(new_lines) + end
     diff = list(difflib.unified_diff(text.splitlines(), result.splitlines(), path, path, lineterm=""))
     print("\n".join(diff) if diff else "no change")
     for c in conflicts:
         print("conflict, " + c)
     if write and diff:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(result)
     return 0
 

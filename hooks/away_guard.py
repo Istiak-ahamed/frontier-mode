@@ -5,30 +5,175 @@ UserPromptSubmit: when the WHOLE message is the away word (default "away"), an a
 for this session and the agent is pointed at references/away-mode.md. The next message that is not
 the away word means the user is back: the marker is cleared.
 
-PreToolUse (Bash): while the marker is set, commands that match FM_AWAY_DENY are refused (exit 2),
-with a note to write the command into the user's waiting list instead.
+PreToolUse (Bash): while the marker is set, commands that push, merge, publish, deploy, release, migrate or
+apply are refused (exit 2), with a note to write the command into the user's waiting list instead. Every part of
+the command line is read: each line, each side of && ; |, $(...), bash -c "...", options before the word.
+
+What it does not see: an alias or a function, a script whose name does not say deploy, release, publish or migrate,
+a web request (curl, gh api) and a tool it does not know. For those the rule in references/away-mode.md holds, not
+this guard.
 
 Environment:
   FM_AWAY_GUARD      set to 0 to turn the hook off
   FM_AWAY_WORD       the away word (default "away")
-  FM_AWAY_DENY       a Python regular expression of refused commands (default: git push, git merge and
-                     publish, deploy, release or migrate commands of common tools, matched at the start of
-                     a command segment)
+  FM_AWAY_DENY       a Python regular expression that replaces the built-in list of refused commands. A pattern
+                     that is not valid is not used: the built-in list stays on
   FM_STATE_DIR       folder for the marker (same default as the context guard)
 
-Standard library only. Fails open: bad input, a bad pattern or an unsafe state folder never blocks.
+Standard library only. Bad input never blocks. When the state folder is unsafe the guard cannot be switched on, and it
+says so.
 """
 import json
 import os
 import re
+import shlex
 import stat
 import sys
 
-# Anchored to the start of a command segment, so reading or searching (grep deploy, cat migrations/x.sql) passes.
-_SEG = r"(?:^|[;&|(]\s*|\bsudo\s+|\benv\s+\S+=\S+\s+)"
-DEFAULT_DENY = (_SEG + r"(?:git\s+(?:push|merge)\b|"
-                r"(?:npm|pnpm|yarn|bun|npx|cargo|twine|gh|wrangler|vercel|fly|firebase|netlify|supabase|prisma|"
-                r"alembic|rails|python3?\s+manage\.py)\b[^;&|]*\b(?:publish|deploy|release|migrate|db\s+push)\b)")
+WORDS = re.compile(r"\b(?:publish|deploy|release|migrate|db\s+push)\b", re.I)
+# Tools that publish or deploy: refused when one of WORDS stands anywhere behind them.
+TOOLS = set("npm pnpm yarn bun npx bunx cargo twine poetry uv gem gh wrangler vercel fly flyctl firebase netlify supabase "
+            "prisma alembic rails rake knex flyway drizzle-kit serverless sls sam cdk gcloud aws az heroku railway eas "
+            "fastlane make just mvn gradle gradlew manage.py artisan".split())
+# Tools whose first word decides.
+VERBS = {"git": {"push", "merge"}, "terraform": {"apply", "destroy"}, "tofu": {"apply", "destroy"},
+         "pulumi": {"up", "destroy"}, "docker": {"push"}, "podman": {"push"}, "gem": {"push"}, "drizzle-kit": {"push"},
+         "kubectl": {"apply", "create", "delete", "replace", "patch", "scale", "set", "edit", "rollout"},
+         "helm": {"install", "upgrade", "uninstall", "rollback"}}
+# Options that take the next word as their value, so that word is not the verb.
+TAKES_VALUE = {"git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
+               "kubectl": {"-n", "--namespace", "--context", "--kubeconfig", "--cluster", "--user", "-s", "--server"},
+               "helm": {"-n", "--namespace", "--kube-context", "--kubeconfig"},
+               "docker": {"-H", "--host", "-c", "--context", "-l", "--log-level", "--config"}, "gh": {"-R", "--repo"}}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
+RUNNERS = SHELLS | {"source", ".", "python", "python3", "node", "ruby", "perl", "php", "deno", "tsx", "ts-node"}
+WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "time", "nice", "timeout", "gtimeout", "xargs", "caffeinate", "doas",
+            "then", "do", "else", "if", "elif", "while", "until", "!", "{", "npx", "bunx", "uvx", "pipx"}
+SCRIPT = re.compile(r"(?:^|[-_.])(?:deploy|release|publish|migrate)(?:$|[-_.])", re.I)
+NOT_LIVE = re.compile(r"(?:^|[-_.])(?:test|tests|spec|check|dry|preview)(?:$|[-_.])", re.I)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+
+
+def drop_texts(command):
+    """The command without the text of its here-documents, unless a shell reads that text."""
+    out, waiting = [], None
+    for line in command.replace("\\\n", " ").split("\n"):
+        if waiting:
+            if line.strip() == waiting[0]:
+                waiting = None
+            elif waiting[1]:
+                out.append(line)
+            continue
+        out.append(line)
+        m = HEREDOC.search(line)
+        if m:
+            waiting = (m.group(2), re.search(r"\b(?:%s|ssh)\b" % "|".join(SHELLS), line) is not None)
+    return "\n".join(out)
+
+
+def segments(command):
+    """The parts of a command line that each start a program. Quoted text stays in its part."""
+    parts, cur, quote, i = [], "", "", 0
+    while i < len(command):
+        c = command[i]
+        if c == "\\" and quote != "'":
+            cur += command[i:i + 2]
+            i += 2
+            continue
+        if quote != "'" and (c == "`" or command.startswith("$(", i)):
+            parts.append(cur + quote)
+            cur, i = "", i + (1 if c == "`" else 2)
+            continue
+        if quote:
+            quote = "" if c == quote else quote
+            cur += c
+        elif c in "'\"":
+            quote = c
+            cur += c
+        elif c in ";&|\n()":
+            parts.append(cur)
+            cur = ""
+        elif c == "#" and (not cur or cur[-1].isspace()):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        else:
+            cur += c
+        i += 1
+    return [p for p in parts + [cur] if p.strip()]
+
+
+def words_of(part):
+    try:
+        return shlex.split(part)
+    except ValueError:
+        return part.replace('"', " ").replace("'", " ").split()
+
+
+def verb(tool, args):
+    """The words behind a tool without its leading options."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in TAKES_VALUE.get(tool, ()) else 1
+    return args[i:]
+
+
+def refused(command, depth=0):
+    """True when one part of the command line changes something shared or live."""
+    if depth > 5:
+        return False
+    return any(_refused_part(words_of(part), depth) for part in segments(drop_texts(command)))
+
+
+def _refused_part(words, depth):
+    while words and re.match(r"^[A-Za-z_]\w*\+?=", words[0]):
+        words = words[1:]
+    if not words:
+        return False
+    tool, args = os.path.basename(words[0]).lower(), words[1:]
+    tail = " ".join(args)
+    if tool in TOOLS and WORDS.search(tail):
+        return True
+    if tool in WRAPPERS:
+        known = TOOLS | set(VERBS) | RUNNERS | WRAPPERS | {"eval", "ssh"}
+        for i, w in enumerate(args):
+            if os.path.basename(w).lower() in known or SCRIPT.search(os.path.basename(w)):
+                return _refused_part(args[i:], depth)
+        return False
+    if tool == "eval":
+        return refused(tail, depth + 1)
+    if tool == "ssh":
+        return any(refused(" ".join(args[i:]), depth + 1) for i in range(1, len(args)))
+    rest = verb(tool, args)
+    first = rest[0].lower() if rest else ""
+    if first in VERBS.get(tool, ()):
+        return True
+    if tool == "git" and first in ("subtree", "lfs") and rest[1:2] == ["push"]:
+        return True
+    if tool == "docker" and first == "compose" and "push" in rest:
+        return True
+    if tool == "gh" and first == "pr" and rest[1:2] == ["merge"]:
+        return True
+    if tool == "vercel" and ("--prod" in args or not rest and not set(args) & {"--version", "-v", "--help", "-h"}):
+        return True
+    if tool in ("npm", "pnpm", "yarn", "bun") and first in ("exec", "dlx", "x"):
+        return _refused_part(["npx"] + rest[1:], depth)
+    if tool in RUNNERS:
+        if tool in SHELLS:
+            for i, w in enumerate(args[:-1]):
+                if re.match(r"^-[a-z]*c$", w) and refused(args[i + 1], depth + 1):
+                    return True
+        if first == "manage.py" or first.endswith("/manage.py"):
+            return WORDS.search(tail) is not None
+        if first == "artisan":
+            return WORDS.search(tail) is not None
+        return _live_script(rest[0]) if rest else False
+    return _live_script(words[0])
+
+
+def _live_script(path):
+    name = os.path.basename(path)
+    return bool(SCRIPT.search(name)) and not NOT_LIVE.search(name)
 
 
 def _state_dir():
@@ -74,6 +219,9 @@ def on_prompt(data):
     marker = marker_path(data.get("session_id"))
     if prompt.strip().lower().rstrip(" .!") == word:
         if not safe_state_dir(create=True):
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
+                "[frontier-mode] The away guard could NOT be switched on: its state folder is not private to this user "
+                "(FM_STATE_DIR). No command is refused. Tell the user, and follow references/away-mode.md by hand.")}}))
             return 0
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
         os.close(os.open(marker, flags, 0o600))
@@ -82,6 +230,8 @@ def on_prompt(data):
                 "live setting or take an open decision. Refused actions go into the one waiting list. When the "
                 "user is back, report: landed, waiting on the user, next.")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}}))
+    elif prompt.lstrip().startswith("<task-notification>"):
+        return 0  # a finished background job is not the user coming back
     elif safe_state_dir() and os.path.lexists(marker):
         os.remove(marker)
     return 0
@@ -97,11 +247,12 @@ def on_bash(data):
     command = args.get("command")
     if not isinstance(command, str):
         return 0
+    own = os.environ.get("FM_AWAY_DENY", "")
     try:
-        deny = re.compile(os.environ.get("FM_AWAY_DENY", "") or DEFAULT_DENY, re.I)
+        deny = re.compile(own, re.I) if own else None
     except re.error:
-        return 0
-    if deny.search(command):
+        deny = None
+    if deny.search(command) if deny else refused(command):
         sys.stderr.write("[frontier-mode away guard] Refused while the user is away: this command changes "
                          "something shared or live. Add it to the waiting list for the user instead.\n")
         return 2

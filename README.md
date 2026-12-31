@@ -11,7 +11,7 @@
 
 One skill and ten hooks for Claude Code. Each hook has an off switch.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/frontier-mode/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.1" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/frontier-mode/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -160,7 +160,7 @@ you copied it by hand.
 | `wrap_trigger.py` | Every prompt | Adds the wrap-up protocol only when your whole message is the wrap phrase (default "wrap up everything"). | `FM_WRAP_TRIGGER=0` |
 | `pre_compact.py` | Before a compaction | Asks the summary to keep the resume pointers, helper states and your decisions in full. | `FM_PRE_COMPACT=0` |
 | `last_asks.py` | End of turn and every prompt | Saves commands and questions handed to you in one per-session file in `FM_STATE_DIR`. When your whole message is "again", shows that file word for word without a model call. | `FM_LAST_ASKS=0` |
-| `away_guard.py` | Every prompt and before shell commands | After you say the away word, refuses push, merge, deploy, release, publish and migrate commands until your next message. | `FM_AWAY_GUARD=0` |
+| `away_guard.py` | Every prompt and before shell commands | After you say the away word, refuses common push, merge, deploy, release, publish, apply and migrate commands until your next message. It does not see aliases, web requests (`curl`, `gh api`) or scripts whose name does not say what they do. | `FM_AWAY_GUARD=0` |
 | `heavy_job_gate.py` | Before heavy shell commands and helper launches | Prints how many heavy jobs the machine can take now (`tools/capacity.py`). Warns only. | `FM_HEAVY_GATE=0` |
 
 Set these variables in your shell or in the `env` block of your Claude Code `settings.json`. The plugin changes
@@ -253,7 +253,7 @@ an error prints nothing and never blocks your session.
 | `FM_BLOCK_AT` | `0` (off) | Context above which a helper launch needs a resume point written in the last `FM_MARKER_TTL_MIN` (30) minutes |
 | `FM_WRAP_PHRASE` | `wrap up everything` | Whole-message phrase for the wrap-up protocol |
 | `FM_AGAIN_WORD` | `again` | Whole-message word that reprints the last asks |
-| `FM_AWAY_WORD`, `FM_AWAY_DENY` | `away`, push, merge, deploy, release, publish and migrate commands | Away mode word and the refused command pattern |
+| `FM_AWAY_WORD`, `FM_AWAY_DENY` | `away`, a built-in list of push, merge, deploy, release, publish, apply and migrate commands | Away mode word and a pattern that replaces the list. A pattern that is not valid leaves the list on |
 | `FM_HEAVY_PATTERNS` | common build, test, render and browser commands | What the heavy job gate treats as heavy |
 | `FM_MEM_RESERVE_GB`, `FM_BUILDER_GB`, `FM_DISK_FLOOR_GB`, `FM_BUILDER_DISK_GB`, `FM_CAP` | `4`, `2`, `10`, `3`, `3` | The capacity formula (`references/machine-capacity.md`) |
 | `FM_STALE_DAYS`, `FM_SPLIT_AT_CHARS` | `90`, `20000` | When crew check calls a file stale, and the size cap for context files |
