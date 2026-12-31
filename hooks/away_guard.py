@@ -9,7 +9,11 @@ PreToolUse (Bash): while the marker is set, commands that push, merge, publish, 
 apply are refused (exit 2), with a note to write the command into the user's waiting list instead. Every part of
 the command line is read: each line, each side of && ; |, $(...), bash -c "...", options before the word.
 
-What it does not see: an alias or a function, a script whose name does not say deploy, release, publish or migrate,
+Where a command holds $(...), backticks, a here-document or $'...', a second look takes the whole text without its quotes, so
+nothing hides in them. It can refuse a harmless text that only mentions such a command. The note then says how to go on.
+
+It is a seat belt against mistakes, not a wall against somebody who wants around it.
+What it does not see: a command in a variable or in encoded text, an alias or a function, a script whose name does not say deploy, release, publish or migrate,
 a web request (curl, gh api) and a tool it does not know. For those the rule in references/away-mode.md holds, not
 this guard.
 
@@ -44,7 +48,8 @@ VERBS = {"git": {"push", "merge"}, "terraform": {"apply", "destroy"}, "tofu": {"
 TAKES_VALUE = {"git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
                "kubectl": {"-n", "--namespace", "--context", "--kubeconfig", "--cluster", "--user", "-s", "--server"},
                "helm": {"-n", "--namespace", "--kube-context", "--kubeconfig"},
-               "docker": {"-H", "--host", "-c", "--context", "-l", "--log-level", "--config"}, "gh": {"-R", "--repo"}}
+               "docker": {"-H", "--host", "-c", "--context", "-l", "--log-level", "--config"}, "gh": {"-R", "--repo"},
+               "make": {"-C", "-f", "-j"}}
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
 RUNNERS = SHELLS | {"source", ".", "python", "python3", "node", "ruby", "perl", "php", "deno", "tsx", "ts-node"}
 WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "time", "nice", "timeout", "gtimeout", "xargs", "caffeinate", "doas",
@@ -118,8 +123,46 @@ def verb(tool, args):
     return args[i:]
 
 
+# English words too, so inside a sentence they say nothing. At the start of a part they still count.
+COMMON_WORDS = {"make", "just", "gem", "bun", "fly", "sam", "rails", "source", ".", "command", "exec", "time", "nice", "then", "do",
+                "else", "if", "elif", "while", "until", "!", "{", "eval", "env"}
+
+
+# Shell text that can carry a command inside quotes or move the quotes themselves.
+CAN_HIDE = re.compile(r"\$\(|`|<<|[<>]\(|\$'")
+
+
+def mentioned(command):
+    """True when a guarded command stands anywhere in the text, also inside quotes, here-documents and $(...)."""
+    text = re.sub(r"[\"'\\]", "", command.replace("\\\n", " "))
+    known = TOOLS | set(VERBS) | RUNNERS | WRAPPERS | {"eval", "ssh"}
+    for part in re.split(r"[\n;&|()`{}<>]+", text):
+        words = part.split()
+        while words and re.match(r"^[A-Za-z_]\w*\+?=", words[0]):
+            words = words[1:]
+        for i, w in enumerate(words):
+            tool = os.path.basename(w).lower()
+            if i == 0 and tool in ("make", "just"):  # "Make the deploy notes shorter" is a sentence, "make deploy" is not
+                if WORDS.search(" ".join(verb(tool, words[1:])[:1])):
+                    return True
+            elif i == 0:
+                if (tool in known or "/" in w) and _refused_part(words, 0):
+                    return True
+            elif tool in COMMON_WORDS or tool not in known:
+                continue
+            elif tool in TOOLS and tool not in VERBS and tool != "gh":
+                if WORDS.search(" ".join(verb(tool, words[i + 1:])[:2])):
+                    return True
+            elif tool in VERBS or tool == "gh":
+                if _refused_part(words[i:], 0):
+                    return True
+    return False
+
+
 def refused(command, depth=0):
     """True when one part of the command line changes something shared or live."""
+    if depth == 0 and CAN_HIDE.search(command) and mentioned(command):
+        return True
     if depth > 5:
         return False
     return any(_refused_part(words_of(part), depth) for part in segments(drop_texts(command)))
@@ -254,7 +297,8 @@ def on_bash(data):
         deny = None
     if deny.search(command) if deny else refused(command):
         sys.stderr.write("[frontier-mode away guard] Refused while the user is away: this command changes "
-                         "something shared or live. Add it to the waiting list for the user instead.\n")
+                         "something shared or live. Add it to the waiting list for the user instead. If the command only "
+                         "mentions it in a text, write that text with the file tool (git commit -F file) and run it again.\n")
         return 2
     return 0
 

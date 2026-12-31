@@ -48,9 +48,9 @@ def changed_files(local_sha, remote_sha):
         return []
     if remote_sha != ZERO:
         out = git_ok("diff", "--name-only", "--no-renames", "-z", remote_sha, local_sha)
-        if out is not None:
-            return [f for f in out.split("\0") if f]
-    # A new branch, or a remote commit that was never fetched: every commit no remote has.
+        # None: the commit on the other side was never fetched, so nobody here can say what the push changes there.
+        return None if out is None else [f for f in out.split("\0") if f]
+    # A new branch: every commit no remote has.
     out = git_ok("rev-list", local_sha, "--not", "--remotes")
     if out is None:
         return None

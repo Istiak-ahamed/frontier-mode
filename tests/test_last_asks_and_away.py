@@ -130,7 +130,20 @@ python3 app/manage.py migrate
 npx drizzle-kit push
 make deploy
 xargs -n1 git push < list
-bash <<EOF<NL>git push<NL>EOF""".split("\n")
+bash <<EOF<NL>git push<NL>EOF
+x="$(cd app && git push)"
+echo "$(true; git push)"
+echo "$(cd app; ./scripts/deploy.sh)"
+echo "<<EOF"<NL>git push
+echo $((1<<2))<NL>git push<NL>2
+cat <<<EOF<NL>git push
+cat <<EOF<NL>$(cd app && git push)<NL>EOF
+cat <<EOF<NL>`npm publish`<NL>EOF
+'git' "push"
+g\\it push
+echo $'\\''; git push; echo $'\\''
+echo "$(make -C app deploy)"
+cat > notes.md <<'EOF'<NL>git push<NL>EOF""".split("\n")
 
 ALLOWED = """git log --grep push
 git merge-base main HEAD
@@ -152,7 +165,12 @@ vercel logs
 npm test
 npm run build # then git push
 bash run_tests.sh
-cat > notes.md <<'EOF'<NL>git push<NL>EOF""".split("\n")
+git commit -m "$(cat <<'EOF'<NL>Make the deploy notes shorter<NL><NL>Release notes for npm users; the push hook is just clearer.<NL>EOF<NL>)"
+cat > plan.md <<'EOF'<NL># How we release<NL>1. Run the tests<NL>2. Ask before the deploy<NL>EOF
+echo "$(git log --oneline -1)" && git status
+for f in $(ls docs); do wc -l $f; done
+git commit -F message.txt
+N=$(npm view react version); echo $N""".split("\n")
 
 
 def test_away_guard_reads_every_part_of_the_command():
