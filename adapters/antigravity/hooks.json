@@ -1,0 +1,30 @@
+{
+  "frontier-mode": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 -I agy_hook_adapter.py",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I agy_hook_adapter.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 -I agy_hook_adapter.py",
+        "timeout": 10
+      }
+    ]
+  }
+}
