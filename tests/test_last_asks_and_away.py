@@ -143,6 +143,10 @@ cat <<EOF<NL>`npm publish`<NL>EOF
 g\\it push
 echo $'\\''; git push; echo $'\\''
 echo "$(make -C app deploy)"
+echo "$(make -j deploy)"
+echo "$(make -j 4 deploy)"
+make -j deploy
+make -j 4 deploy
 cat > notes.md <<'EOF'<NL>git push<NL>EOF""".split("\n")
 
 ALLOWED = """git log --grep push

@@ -49,7 +49,7 @@ TAKES_VALUE = {"git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
                "kubectl": {"-n", "--namespace", "--context", "--kubeconfig", "--cluster", "--user", "-s", "--server"},
                "helm": {"-n", "--namespace", "--kube-context", "--kubeconfig"},
                "docker": {"-H", "--host", "-c", "--context", "-l", "--log-level", "--config"}, "gh": {"-R", "--repo"},
-               "make": {"-C", "-f", "-j"}}
+               "make": {"-C", "-f", "--directory", "--file", "--makefile"}}
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
 RUNNERS = SHELLS | {"source", ".", "python", "python3", "node", "ruby", "perl", "php", "deno", "tsx", "ts-node"}
 WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "time", "nice", "timeout", "gtimeout", "xargs", "caffeinate", "doas",
@@ -118,7 +118,7 @@ def words_of(part):
 def verb(tool, args):
     """The words behind a tool without its leading options."""
     i = 0
-    while i < len(args) and args[i].startswith("-"):
+    while i < len(args) and (args[i].startswith("-") or args[i].isdigit()):  # a number belongs to an option: make -j 4 deploy
         i += 2 if args[i] in TAKES_VALUE.get(tool, ()) else 1
     return args[i:]
 
