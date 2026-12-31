@@ -46,7 +46,6 @@ ALT_PROMPT_KEYS = (
     "cacheCreationInputTokens",
     "cacheReadInputTokens",
     "cache_read_tokens",
-    "cachedContentTokenCount",
     "prompt_tokens",
 )
 PEAK_DROP_MIN = 40000
@@ -127,7 +126,7 @@ def hooks_dir():
 def run_hook(script, payload, env=None):
     path = os.path.join(hooks_dir(), script)
     if not os.path.isfile(path):
-        return 0, "", ""
+        return None, "", ""
     proc_env = os.environ.copy()
     if env:
         proc_env.update(env)
@@ -142,7 +141,7 @@ def run_hook(script, payload, env=None):
         )
         return proc.returncode, (proc.stdout or "").strip(), (proc.stderr or "").strip()
     except Exception:
-        return 0, "", ""
+        return None, "", ""
 
 
 def extract_additional_context(stdout):
@@ -174,11 +173,8 @@ def extract_block_reason(stdout):
     return ""
 
 
-def sys_step(text, user_markdown=None):
-    body = {"systemMessage": text}
-    if user_markdown is not None:
-        body["metadata"] = {"user_markdown": user_markdown}
-    return {"systemMessage": body}
+def sys_step(text):
+    return {"systemMessage": {"systemMessage": text}}
 
 
 def agy_skill_dirs(cwd):
@@ -229,6 +225,8 @@ def record_assistant_text(obj):
             )
             if joined.strip():
                 return joined
+    if obj.get("type") == "PLANNER_RESPONSE" and isinstance(obj.get("content"), str) and obj["content"].strip():
+        return obj["content"]
     planner = obj.get("plannerResponse")
     if isinstance(planner, dict):
         for key in ("response", "text", "content"):
@@ -252,6 +250,10 @@ def record_assistant_text(obj):
 
 
 def last_assistant_from_transcript(path):
+    # transcript.jsonl cuts long replies, transcript_full.jsonl beside it holds the same lines whole.
+    if isinstance(path, str) and os.path.basename(path) == "transcript.jsonl":
+        full = os.path.join(os.path.dirname(path), "transcript_full.jsonl")
+        path = full if os.path.isfile(full) else path
     for obj in reversed(read_tail_records(path)):
         text = record_assistant_text(obj)
         if text:
@@ -280,6 +282,10 @@ def inspect_transcript_tokens(records):
     for obj in reversed(records):
         if obj.get("isSidechain"):
             continue
+        if obj.get("type") == "PLANNER_RESPONSE":  # Antigravity writes the counts on the record itself
+            own = sum(int(obj[k]) for k in ("input_tokens", "cache_read_tokens") if isinstance(obj.get(k), (int, float)))
+            if own:
+                return own, False
         msg = obj.get("message")
         if obj.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("usage"), dict):
             native = sum(int(msg["usage"][k]) for k in CLAUDE_USAGE_KEYS if isinstance(msg["usage"].get(k), (int, float)))
@@ -382,6 +388,8 @@ def on_pre_invocation(data):
     session_id = data.get("conversationId") or "default"
     cwd = data.get("cwd") or (data.get("workspacePaths") or [""])[0] or os.getcwd()
     inv_num = data.get("invocationNum", 0)
+    if data.get("rootConversationId") not in (None, "", session_id):
+        inv_num = inv_num or 1  # a subagent's first prompt is not the user speaking
     steps = []
 
     for note in drain_notices(session_id):
@@ -403,7 +411,7 @@ def on_pre_invocation(data):
         _, out, _ = run_hook("last_asks.py", prompt_payload)
         reason = extract_block_reason(out)
         if reason:
-            steps.append(sys_step("", user_markdown=reason))
+            steps.append({"errorMessage": {"userMessage": reason}})
             return {"injectSteps": steps, "terminationBehavior": "terminate"}
 
     tx_src = data.get("transcriptPath") or ""
@@ -493,7 +501,11 @@ def on_pre_tool_use(data):
             "tool_input": {"command": cmd},
             "cwd": cwd,
         }
-        code, _, err = run_hook("away_guard.py", payload)
+        # Away is set on the user's conversation and holds for its subagents too.
+        root = data.get("rootConversationId") or session_id
+        code, _, err = run_hook("away_guard.py", dict(payload, session_id=root))
+        if code not in (0, 2) and os.environ.get("FM_AWAY_GUARD", "1") != "0" and os.path.lexists(state_file("away", root)):
+            return {"decision": "deny", "reason": "Frontier Mode away guard could not check this command. Add it to the waiting list."}
         if code == 2:
             return {"decision": "deny", "reason": err or "Refused by Frontier Mode away guard."}
         _, out, _ = run_hook("heavy_job_gate.py", payload)
@@ -578,8 +590,7 @@ def main():
         result = on_stop(data)
     else:
         result = {}
-    if result:
-        print(json.dumps(result))
+    print(json.dumps(result))
     return 0
 
 

@@ -30,6 +30,18 @@ def plan_copies(dest):
     ]
 
 
+def links_on(base, items):
+    """Links at or below base that a copy would write or delete through."""
+    found = set()
+    for _, dst in items:
+        path = dst
+        while path != base and path != os.path.dirname(path):
+            if os.path.islink(path):
+                found.add(path)
+            path = os.path.dirname(path)
+    return sorted(found)
+
+
 def copy_entry(src, dst):
     if os.path.isdir(src):
         if os.path.exists(dst):
@@ -50,15 +62,23 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.use_global:
-        dest = os.path.join(os.path.expanduser("~"), ".gemini", "config", "plugins", "frontier-mode")
+        base = os.path.expanduser("~")
+        dest = os.path.join(base, ".gemini", "config", "plugins", "frontier-mode")
     else:
-        dest = os.path.join(os.path.abspath(os.path.expanduser(args.workspace)), ".agents", "plugins", "frontier-mode")
+        base = os.path.abspath(os.path.expanduser(args.workspace))
+        dest = os.path.join(base, ".agents", "plugins", "frontier-mode")
 
     items = plan_copies(dest)
     missing = [src for src, _ in items if not os.path.exists(src)]
     if missing:
         for path in missing:
             print("missing source: %s" % path, file=sys.stderr)
+        return 1
+
+    links = links_on(base, items)
+    if links:
+        for path in links:
+            print("refused, this is a link: %s" % path, file=sys.stderr)
         return 1
 
     mode = "install" if args.write else "dry run"

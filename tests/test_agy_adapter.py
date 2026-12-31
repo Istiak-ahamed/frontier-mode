@@ -322,7 +322,7 @@ def test_again_reprints_saved_asks_as_user_markdown_and_terminates():
         }, env=env)
         assert code == 0
         assert data.get("terminationBehavior") == "terminate", data
-        md = data["injectSteps"][0]["systemMessage"]["metadata"]["user_markdown"]
+        md = data["injectSteps"][0]["errorMessage"]["userMessage"]
         assert "Approve release?" in md, md
 
 
@@ -358,6 +358,46 @@ def test_installer_dry_run_then_write_runs_standalone():
             env=env,
         )
         assert run.returncode == 0 and "Wrap-up requested" in run.stdout, (run.returncode, run.stdout)
+
+
+def test_real_transcript_shape():
+    """Records as agy 1.5 writes them: counts and content on the PLANNER_RESPONSE record itself."""
+    with tempfile.TemporaryDirectory() as tmp:
+        transcript = os.path.join(tmp, "transcript.jsonl")
+        rec = {"step_index": 3, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE",
+               "input_tokens": 2500, "cache_read_tokens": 150000, "output_tokens": 9}
+        write_jsonl(transcript, [dict(rec, content="Plan re", truncated_fields=["content"])])
+        write_jsonl(os.path.join(tmp, "transcript_full.jsonl"), [dict(rec, content="Plan ready.\n\nNext (me): run tests")])
+        env = {"FM_STATE_DIR": private_state(tmp), "FM_WRAP_AT": "140000"}
+        base = {"conversationId": "conv-real", "transcriptPath": transcript, "cwd": tmp}
+        code, data = run_adapter(dict(base, hookEventName="PreInvocation", invocationNum=1), env=env)
+        assert code == 0 and "context guard" in json.dumps(data), data
+        code, data = run_adapter(dict(base, hookEventName="Stop", terminationReason="NO_TOOL_CALL"), env=env)
+        assert code == 0 and data.get("decision") == "continue", data
+
+
+def test_away_holds_for_subagents_and_when_the_guard_cannot_run():
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {"FM_STATE_DIR": private_state(tmp)}
+        run_adapter({"hookEventName": "PreInvocation", "invocationNum": 0, "conversationId": "P", "rootConversationId": "P",
+                     "lastUserInput": "away", "cwd": tmp}, env=env)
+        run_adapter({"hookEventName": "PreInvocation", "invocationNum": 0, "conversationId": "C", "rootConversationId": "P",
+                     "lastUserInput": "build the page", "cwd": tmp}, env=env)
+        push = {"hookEventName": "PreToolUse", "conversationId": "C", "rootConversationId": "P", "cwd": tmp,
+                "toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main"}}}
+        assert run_adapter(push, env=env)[1].get("decision") == "deny"
+        assert run_adapter(push, env=dict(env, FM_HOOKS_DIR=tmp))[1].get("decision") == "deny"
+
+
+def test_installer_refuses_links():
+    with tempfile.TemporaryDirectory() as tmp:
+        mine = os.path.join(tmp, "mine", "hooks")
+        os.makedirs(mine)
+        open(os.path.join(mine, "own.py"), "w").close()
+        os.makedirs(os.path.join(tmp, "ws", ".agents", "plugins"))
+        os.symlink(os.path.dirname(mine), os.path.join(tmp, "ws", ".agents", "plugins", "frontier-mode"))
+        proc = subprocess.run([sys.executable, INSTALLER, "--workspace", os.path.join(tmp, "ws"), "--write"], capture_output=True, text=True, timeout=10)
+        assert proc.returncode == 1 and os.path.isfile(os.path.join(mine, "own.py")), proc
 
 
 def test_fails_open_on_bad_input():

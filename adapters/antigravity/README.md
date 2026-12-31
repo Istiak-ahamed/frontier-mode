@@ -18,16 +18,16 @@ any Claude Code file or behavior.
 
 | Hook script | Claude Code event | Antigravity wiring | Notes |
 |---|---|---|---|
-| `context_guard.py` | `UserPromptSubmit`, `PostToolUse`, `PreToolUse` (`Agent\|Task`) | `PreInvocation` (`0` and `> 0`), `PreToolUse` (`invoke_subagent`) | Supports both Claude `usage` and camelCase `usage`/`usageMetadata`/`tokenUsage` JSONL records via a private normalized bridge file. Enforces `FM_WRAP_AT`, `FM_REARM_AT`, `FM_FORK_MAX` and `FM_BLOCK_AT`. |
+| `context_guard.py` | `UserPromptSubmit`, `PostToolUse`, `PreToolUse` (`Agent\|Task`) | `PreInvocation` (`0` and `> 0`), `PreToolUse` (`invoke_subagent`) | Reads the token counts Antigravity writes on each `PLANNER_RESPONSE` record, and Claude `usage` records, via a private normalized bridge file. Enforces `FM_WRAP_AT`, `FM_REARM_AT`, `FM_FORK_MAX` and `FM_BLOCK_AT`. |
 | `wrap_trigger.py` | `UserPromptSubmit` | `PreInvocation` (`invocationNum == 0`) | 1:1 parity. |
-| `last_asks.py` | `UserPromptSubmit`, `Stop` | `PreInvocation` (`invocationNum == 0`), `Stop` | Reprints saved asks inline via `metadata.user_markdown` with `terminationBehavior: "terminate"` so the model spends no tokens reading them. |
-| `away_guard.py` | `UserPromptSubmit`, `PreToolUse` (`Bash`) | `PreInvocation` (`invocationNum == 0`), `PreToolUse` (`run_command`) | Blocks push, merge, deploy, publish, apply and migrate commands while away. |
+| `last_asks.py` | `UserPromptSubmit`, `Stop` | `PreInvocation` (`invocationNum == 0`), `Stop` | Shows saved asks as an `errorMessage` with `terminationBehavior: "terminate"`, so the model is not called. In `-p` mode that turn ends with a non-zero exit code. |
+| `away_guard.py` | `UserPromptSubmit`, `PreToolUse` (`Bash`) | `PreInvocation` (`invocationNum == 0`), `PreToolUse` (`run_command`) | Refuses push, merge, deploy, publish, apply and migrate commands while away, in subagents too. It does not see text sent to a running command with `manage_task`. |
 | `skill_router.py` | `UserPromptSubmit` | `PreInvocation` (`invocationNum == 0`) | Defaults `FM_SKILL_DIRS` to `<cwd>/.agents/skills` and `~/.gemini/config/skills`. |
 | `no_idle_stop.py` | `Stop` | `Stop` (`NO_TOOL_CALL`, not `continuationActive`) | Reads Claude `assistant`, generic `role: "assistant"` and AGY `plannerResponse` transcript entries. |
 | `agent_tag_guard.py` | `PreToolUse` (`Agent\|Task`) | `PreToolUse` (`invoke_subagent`) | Off by default (`FM_TAG_GUARD=1`). Checks every entry in `Subagents`. |
 | `heavy_job_gate.py` | `PreToolUse` (`Bash`, `Agent\|Task`) | `PreToolUse` (`run_command`, `invoke_subagent`) | Returns warning in `reason` on `allow` and queues it into `FM_STATE_DIR` so the next `PreInvocation` injects a `systemMessage` without overwriting tool output. |
 | `pre_compact.py` | `PreCompact` | `PreInvocation` (on wrap-up crossing) | Antigravity does not expose a `PreCompact` event yet; the adapter injects the compaction guide alongside `context_guard.py`'s wrap-up reminder before compaction hits. |
-| `after_compact.py` | `SessionStart` (`compact`) | `SessionStart` (`source == "compact"`) and `PreInvocation` (token-drop detection) | Fires once when context drops below `FM_REARM_AT` after crossing `FM_WRAP_AT` (or drops by 50 percent from a peak of at least 40k tokens). |
+| `after_compact.py` | `SessionStart` (`compact`) | `PreInvocation` (token-drop detection) | Fires once when context drops below `FM_REARM_AT` after crossing `FM_WRAP_AT` (or drops by 50 percent from a peak of at least 40k tokens). |
 
 ## Install
 
@@ -64,7 +64,8 @@ Every `FM_*` variable documented in the root `README.md` applies unchanged
 ## Status and live testing note
 
 The adapter is covered by `tests/test_agy_adapter.py` against synthetic
-payloads matching the Antigravity hooks specification. Real-host transcript
-schemas and `terminationBehavior: "terminate"` with `metadata.user_markdown`
-on `PreInvocation` should be smoke-tested inside your target Antigravity build
-(CLI, IDE or 2.0) before relying on them in production.
+payloads matching the Antigravity hooks specification. It has not been run
+inside a live Antigravity session yet. Try it in your own build (CLI, IDE or
+app) before you rely on it.
+
+To remove it, delete the `frontier-mode` folder the installer names.
