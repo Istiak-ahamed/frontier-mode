@@ -1,5 +1,12 @@
 {
   "frontier-mode": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 -I agy_hook_adapter.py",
+        "timeout": 10
+      }
+    ],
     "PreInvocation": [
       {
         "type": "command",

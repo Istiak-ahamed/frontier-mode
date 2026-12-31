@@ -1,36 +1,52 @@
 # Frontier Mode for Antigravity (`agy`)
 
-This folder adapts Frontier Mode's existing Python hooks and skill rules to
-Antigravity's native plugin and hook specification without changing any Claude
-Code behavior.
+This folder adapts Frontier Mode's skill, portable rules and all ten Python
+hooks to Antigravity's native plugin and hook specification without changing
+any Claude Code file or behavior.
 
 ## What is included
 
 - `plugin.json`: native Antigravity plugin manifest.
-- `hooks.json`: lifecycle hook wiring for `PreInvocation`, `PreToolUse`
-  (`run_command` and `invoke_subagent`) and `Stop`.
+- `hooks.json`: lifecycle hook wiring for `SessionStart`, `PreInvocation`,
+  `PreToolUse` (`run_command` and `invoke_subagent`) and `Stop`.
 - `agy_hook_adapter.py`: standard-library, fail-open adapter that translates
-  Antigravity's camelCase JSON payloads to the existing scripts in `hooks/`.
+  Antigravity's camelCase JSON payloads to the existing scripts in `hooks/`
+  with zero duplicated policy logic.
+- `install.py`: dry-run-by-default installer for workspace or global installs.
 
-## Event mapping
+## Full 10-hook parity matrix
 
-| Antigravity event | Tool matcher | Frontier Mode hooks reused |
-|---|---|---|
-| `PreInvocation` (`invocationNum == 0`) | none | `last_asks.py` (`again` reprint), `context_guard.py`, `wrap_trigger.py`, `away_guard.py`, `skill_router.py` (scans `.agents/skills` and `~/.gemini/config/skills`) |
-| `PreToolUse` | `run_command` | `away_guard.py` (denies push, merge, deploy, publish and migrate while away), `heavy_job_gate.py` |
-| `PreToolUse` | `invoke_subagent` | `agent_tag_guard.py` (off unless `FM_TAG_GUARD=1`) |
-| `Stop` (`NO_TOOL_CALL`, not `continuationActive`) | none | `last_asks.py` (save asks), `no_idle_stop.py` (returns `continue` once for unstarted `Next (me):`) |
+| Hook script | Claude Code event | Antigravity wiring | Notes |
+|---|---|---|---|
+| `context_guard.py` | `UserPromptSubmit`, `PostToolUse`, `PreToolUse` (`Agent\|Task`) | `PreInvocation` (`0` and `> 0`), `PreToolUse` (`invoke_subagent`) | Supports both Claude `usage` and camelCase `usage`/`usageMetadata`/`tokenUsage` JSONL records via a private normalized bridge file. Enforces `FM_WRAP_AT`, `FM_REARM_AT`, `FM_FORK_MAX` and `FM_BLOCK_AT`. |
+| `wrap_trigger.py` | `UserPromptSubmit` | `PreInvocation` (`invocationNum == 0`) | 1:1 parity. |
+| `last_asks.py` | `UserPromptSubmit`, `Stop` | `PreInvocation` (`invocationNum == 0`), `Stop` | Reprints saved asks inline via `metadata.user_markdown` with `terminationBehavior: "terminate"` so the model spends no tokens reading them. |
+| `away_guard.py` | `UserPromptSubmit`, `PreToolUse` (`Bash`) | `PreInvocation` (`invocationNum == 0`), `PreToolUse` (`run_command`) | Blocks push, merge, deploy, publish, apply and migrate commands while away. |
+| `skill_router.py` | `UserPromptSubmit` | `PreInvocation` (`invocationNum == 0`) | Defaults `FM_SKILL_DIRS` to `<cwd>/.agents/skills` and `~/.gemini/config/skills`. |
+| `no_idle_stop.py` | `Stop` | `Stop` (`NO_TOOL_CALL`, not `continuationActive`) | Reads Claude `assistant`, generic `role: "assistant"` and AGY `plannerResponse` transcript entries. |
+| `agent_tag_guard.py` | `PreToolUse` (`Agent\|Task`) | `PreToolUse` (`invoke_subagent`) | Off by default (`FM_TAG_GUARD=1`). Checks every entry in `Subagents`. |
+| `heavy_job_gate.py` | `PreToolUse` (`Bash`, `Agent\|Task`) | `PreToolUse` (`run_command`, `invoke_subagent`) | Returns warning in `reason` on `allow` and queues it into `FM_STATE_DIR` so the next `PreInvocation` injects a `systemMessage` without overwriting tool output. |
+| `pre_compact.py` | `PreCompact` | `PreInvocation` (on wrap-up crossing) | Antigravity does not expose a `PreCompact` event yet; the adapter injects the compaction guide alongside `context_guard.py`'s wrap-up reminder before compaction hits. |
+| `after_compact.py` | `SessionStart` (`compact`) | `SessionStart` (`source == "compact"`) and `PreInvocation` (token-drop detection) | Fires once when context drops below `FM_REARM_AT` after crossing `FM_WRAP_AT` (or drops by 50 percent from a peak of at least 40k tokens). |
 
-## Install as a workspace plugin
+## Install
 
-Copy this repo's skill and adapter into `.agents/plugins/frontier-mode/`:
+Preview what will be copied into the current workspace (`.agents/plugins/frontier-mode/`):
 
 ```bash
-mkdir -p .agents/plugins/frontier-mode/skills .agents/plugins/frontier-mode/rules
-cp adapters/antigravity/plugin.json adapters/antigravity/hooks.json adapters/antigravity/agy_hook_adapter.py .agents/plugins/frontier-mode/
-cp -r hooks tools .agents/plugins/frontier-mode/
-cp -r skills/frontier-mode .agents/plugins/frontier-mode/skills/
-cp AGENTS.md .agents/plugins/frontier-mode/rules/AGENTS.md
+python3 adapters/antigravity/install.py --workspace .
+```
+
+Install into the workspace:
+
+```bash
+python3 adapters/antigravity/install.py --workspace . --write
+```
+
+Or install globally (`~/.gemini/config/plugins/frontier-mode/`):
+
+```bash
+python3 adapters/antigravity/install.py --global --write
 ```
 
 The adapter automatically uses `hooks/` beside it when installed as a plugin
@@ -40,5 +56,15 @@ and falls back to `../../hooks` when run from this repo.
 
 Every `FM_*` variable documented in the root `README.md` applies unchanged
 (`FM_TAG_GUARD`, `FM_AWAY_GUARD`, `FM_NO_IDLE`, `FM_CONTEXT_GUARD`,
-`FM_WRAP_TRIGGER`, `FM_LAST_ASKS`, `FM_SKILL_ROUTER`, `FM_SKILL_DIRS`,
+`FM_CONTEXT_BLOCK`, `FM_WRAP_AT`, `FM_REARM_AT`, `FM_FORK_MAX`, `FM_BLOCK_AT`,
+`FM_MARKER_TTL_MIN`, `FM_WRAP_TRIGGER`, `FM_LAST_ASKS`, `FM_HEAVY_GATE`,
+`FM_PRE_COMPACT`, `FM_AFTER_COMPACT`, `FM_SKILL_ROUTER`, `FM_SKILL_DIRS`,
 `FM_STATE_DIR` and `FM_HOOKS_DIR`).
+
+## Status and live testing note
+
+The adapter is covered by `tests/test_agy_adapter.py` against synthetic
+payloads matching the Antigravity hooks specification. Real-host transcript
+schemas and `terminationBehavior: "terminate"` with `metadata.user_markdown`
+on `PreInvocation` should be smoke-tested inside your target Antigravity build
+(CLI, IDE or 2.0) before relying on them in production.
